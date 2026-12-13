@@ -312,7 +312,7 @@ section{content-visibility:auto;contain-intrinsic-size:auto 700px}
     <svg viewBox="0 0 560 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="560" height="200" fill="#16294a"/><g fill="#1f3a63"><rect x="20" y="18" width="110" height="56" rx="8"/><rect x="160" y="18" width="150" height="56" rx="8"/><rect x="340" y="18" width="90" height="56" rx="8"/><rect x="20" y="104" width="110" height="80" rx="8"/><rect x="340" y="104" width="200" height="80" rx="8"/></g><rect x="160" y="104" width="150" height="80" rx="8" fill="#1d5b5a"/><path class="route" d="M0 96H280V150H560" fill="none" stroke="#ffb020" stroke-width="4"/><circle cx="280" cy="96" r="9" fill="#ffb020"/></svg>
     <div class="pill gl"><div>Feel Home Cancha</div><span>Abrir en Maps</span></div>
   </a>
-  <div class="card gl rv"><b>Horario</b><p>Todos los días, de 9:00 a 23:00.</p></div>
+  <div class="card gl rv"><b>Horario</b><p>Todos los días, de 8 am a 12 am.</p></div>
   <div class="chips rv">
     <span class="gl">Mínimo 2 horas</span><span class="gl">Adelanto del 50%</span><span class="gl">Luces desde las 18:00</span>
   </div>
@@ -365,7 +365,7 @@ const WA="59168781648";
 const p2=n=>String(n).padStart(2,"0"),key=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
 const DN=["dom","lun","mar","mié","jue","vie","sáb"],MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const rate=h=>h>=18?50:30;
-const G=[["Mañana","30 Bs. por hora",[9,10,11],"m"],["Tarde","30 Bs. por hora",[12,13,14,15,16,17],"t"],["Noche con luces","50 Bs. por hora desde las 18:00",[18,19,20,21,22],"n"]];
+const G=[["Mañana","30 Bs. por hora",[8,9,10,11],"m"],["Tarde","30 Bs. por hora",[12,13,14,15,16,17],"t"],["Noche con luces","50 Bs. por hora desde las 18:00",[18,19,20,21,22,23],"n"]];
 const SVGB='<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#0d1626"/><circle cx="26" cy="26" r="23" fill="#fff"/><g fill="none" stroke="#0d1626" stroke-width="2" stroke-linecap="round"><path d="M3 20Q26 32 49 20"/><path d="M8 42Q20 22 26 1"/><path d="M44 42Q32 22 26 1" opacity=".7"/><path d="M26 27v24"/></g></svg>';
 $("mq").textContent=("RESERVA  •  JUEGA  •  REPITE  •  ").repeat(10);
 let booked={},date=key(new Date()),sel=[],label="";
