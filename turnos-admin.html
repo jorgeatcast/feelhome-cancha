@@ -46,6 +46,18 @@ button:active{transform:scale(.96)}
 @keyframes shine3{0%{transform:translateX(-150%) skewX(-20deg);opacity:0}15%{opacity:1}60%{transform:translateX(330%) skewX(-20deg);opacity:1}72%,100%{transform:translateX(330%) skewX(-20deg);opacity:0}}
 #msg:not(:empty){animation:msgShake .6s cubic-bezier(.36,.07,.19,.97) both}
 .quitbtn{display:none}
+
+textarea{width:100%;background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:14px;font:500 16px 'DM Sans',sans-serif;margin:6px 0 10px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px;margin:6px 0 12px}
+.reglas{white-space:pre-wrap;color:var(--mut);font-size:14px;margin-top:8px}
+
+.tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
+.tipo button{background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px;font-weight:700}
+.tipo button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;border-color:transparent}
+.hide{display:none!important}
+.tag{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;background:#ffffff1f;margin-right:6px}
+.reglas{white-space:pre-wrap;font-size:14px;color:var(--mut);margin-top:8px}
+textarea{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:#ffffff14;color:var(--tx);font:500 16px 'DM Sans',sans-serif;margin:6px 0 10px;min-height:100px}
 </style>
 </head>
 <body>
@@ -65,6 +77,11 @@ button:active{transform:scale(.96)}
 
   <h2>Crear turno</h2>
   <div class="box">
+    <p>Tipo de turno</p>
+    <div class="tipo">
+      <button type="button" id="tI" class="on">Individual · 15 personas</button>
+      <button type="button" id="tE">Equipos</button>
+    </div>
     <p>Fecha</p>
     <input id="fd" type="date">
     <p>Hora de inicio</p>
@@ -73,6 +90,15 @@ button:active{transform:scale(.96)}
     <select id="fdur"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
     <p>Total de la cancha (Bs.)</p>
     <input id="ftot" type="number" min="1" step="0.5" placeholder="Ej. 300">
+    <div id="soloIndiv"><p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p></div>
+    <div id="soloEq" class="hide">
+      <p>Número de equipos</p>
+      <select id="fequip"><option value="2">2 equipos</option><option value="3" selected>3 equipos</option><option value="4">4 equipos</option><option value="5">5 equipos</option><option value="6">6 equipos</option></select>
+      <p>Apuesta por cabeza (Bs.)</p>
+      <input id="fcuota" type="number" min="0" step="0.5" placeholder="Ej. 20">
+    </div>
+    <p>Reglas o aclaraciones (opcional, se ven en la página)</p>
+    <textarea id="freglas" placeholder="Ej. Se juega a 21 puntos. Llegar 15 minutos antes."></textarea>
     <button class="btn" id="crear">Crear turno</button>
   </div>
 
@@ -81,7 +107,6 @@ button:active{transform:scale(.96)}
 </div>
 
 <script>
-// turnos admin
 const SB="https://earimtuchbvgdoeqfybe.supabase.co";
 const PK="sb_publishable_NCTovYHb15hBAOB1mUb_EQ_uRg7moFA";
 const KEY="fh_admin_turnos";
@@ -90,8 +115,11 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=d=>new Date(d).toLocaleString("es-BO",{timeZone:LP,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const p2=n=>String(n).padStart(2,"0");
+const money=n=>Number(n).toFixed(2);
+const cuotaIndiv=total=>Math.ceil(Number(total)/15*2)/2;
 const hoyLP=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 let sess=JSON.parse(localStorage.getItem(KEY)||"null");
+let tipo="individual";
 
 function save(d){sess={access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000};localStorage.setItem(KEY,JSON.stringify(sess))}
 function logout(){localStorage.removeItem(KEY);sess=null;$("panel").hidden=true;$("login").hidden=false}
@@ -122,6 +150,18 @@ function llenarHoras(){
   for(let h=8;h<=23;h++){const o=document.createElement("option");o.value=h;const hh=h%12||12;o.textContent=`${hh}:00 ${h<12?"am":"pm"}`;s.append(o)}
   s.value=18;
 }
+function setTipo(t){
+  tipo=t;
+  $("tI").classList.toggle("on",t==="individual");
+  $("tE").classList.toggle("on",t==="equipos");
+  $("soloEq").classList.toggle("hide",t!=="equipos");
+  $("soloIndiv").classList.toggle("hide",t!=="individual");
+  calcCuota();
+}
+function calcCuota(){
+  const tot=Number($("ftot").value);
+  $("cuotaCalc").textContent=tot>0?`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. (total ÷ 15, redondeado a 0.50)`:"Escribe el total para ver la cuota.";
+}
 
 async function load(){
   const r=await fetch(SB+"/rest/v1/turnos?select=*&order=inicio.desc&limit=40",{headers:await H()});
@@ -132,17 +172,23 @@ async function load(){
   for(const t of turnos){
     const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
     const anot=ar.ok?await ar.json():[];
-    const n=anot.length,cuota=(Number(t.total)/15).toFixed(2);
+    const eq=t.tipo==="equipos",n=anot.length;
+    const cuota=eq?Number(t.cuota_cabeza||0):cuotaIndiv(t.total);
     const div=document.createElement("div");div.className="card";
-    const cancel=t.estado==="abierto";
+    const filas=anot.map(a=>eq?`
+        <div class="jug"><b style="font:inherit">Equipo ${esc(a.equipo||a.jugador_nombre)}</b>
+          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
+        </div>`:`
+        <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre||"")}</b>
+          <div><em>Nombre: ${esc(a.nombre_completo||"-")} · Grupo: ${esc(a.numero_grupo||"-")}</em></div>
+          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}${a.mostrar_nombre?"":" · nombre oculto"}</em></div>
+        </div>`).join("");
     div.innerHTML=`
       <b>${esc(fmt(t.inicio))} · ${t.horas} h</b>
-      <div class="sub">Total ${esc(t.total)} Bs. · cuota ${cuota} Bs. · ${n}/15 anotados · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</div>
-      <div style="margin-top:10px">${anot.map(a=>`
-        <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre)}</b>
-          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}${a.mostrar_nombre?"":" · nombre oculto"}</em></div>
-        </div>`).join("")||'<p class="sub">Sin anotados todavía.</p>'}</div>
-      ${cancel?`<button class="no" style="margin-top:10px" data-id="${t.id}">Cancelar turno</button>`:""}`;
+      <div class="sub"><span class="tag">${eq?"Equipos":"Individual"}</span>${eq?`${t.max_equipos} equipos · apuesta ${money(cuota)} Bs. por cabeza`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`} · ${n}/${eq?t.max_equipos:15} · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</div>
+      ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
+      <div style="margin-top:10px">${filas||'<p class="sub">Sin anotados todavía.</p>'}</div>
+      ${t.estado==="abierto"?`<button class="no" style="margin-top:10px" data-id="${t.id}">Cancelar turno</button>`:""}`;
     const b=div.querySelector("button[data-id]");
     if(b)b.onclick=()=>cancelar(t.id);
     list.append(div);
@@ -151,13 +197,20 @@ async function load(){
 
 async function crear(){
   const f=$("fd").value,h=$("fh").value,dur=Number($("fdur").value),tot=Number($("ftot").value);
+  const reglas=$("freglas").value.trim()||null;
   if(!f){msg("Elige la fecha.");return}
   if(!(tot>0)){msg("Escribe el total de la cancha.");return}
-  const inicio=`${f}T${p2(h)}:00:00-04:00`;
-  const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({inicio,horas:dur,total:tot})});
+  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,tipo,reglas};
+  if(tipo==="equipos"){
+    body.max_equipos=Number($("fequip").value);
+    body.cuota_cabeza=Number($("fcuota").value||0);
+    if(!(body.cuota_cabeza>=0)){msg("Escribe la apuesta por cabeza.");return}
+  }
+  const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
   if(r.status===409){msg("Ya existe un turno a esa hora.");return}
   if(!r.ok){msg("No se pudo crear el turno.");return}
-  $("ftot").value="";okm("Turno creado.");load();
+  $("freglas").value="";$("fcuota").value="";$("ftot").value="";calcCuota();
+  okm("Turno creado.");load();
 }
 
 async function cancelar(id){
@@ -172,9 +225,13 @@ $("pw").onkeydown=e=>{if(e.key==="Enter")login()};
 $("rf").onclick=load;
 $("out").onclick=logout;
 $("crear").onclick=crear;
+$("tI").onclick=()=>setTipo("individual");
+$("tE").onclick=()=>setTipo("equipos");
+$("ftot").oninput=calcCuota;
 $("fd").value=hoyLP();
-llenarHoras();
+llenarHoras();calcCuota();
 if(sess)show();else $("login").hidden=false;
 </script>
+
 </body>
 </html>
