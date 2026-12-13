@@ -256,6 +256,26 @@ section{content-visibility:auto;contain-intrinsic-size:auto 700px}
 /* errores: vibran */
 @keyframes msgShake{0%{opacity:0;transform:translateY(-12px)}15%{opacity:1;transform:translateY(0)}25%{transform:translateX(-9px)}37%{transform:translateX(9px)}49%{transform:translateX(-7px)}61%{transform:translateX(7px)}73%{transform:translateX(-4px)}85%{transform:translateX(3px)}100%{transform:translateX(0)}}
 #msg:not([hidden]){animation:msgShake .6s cubic-bezier(.36,.07,.19,.97) both}
+/* reflectores: vuelven a moverse */
+.beam{animation:sway 7s ease-in-out infinite alternate}
+/* v12: animaciones más rápidas y notorias */
+.beam{animation:sway 3.5s ease-in-out infinite alternate;opacity:.6}
+.mq{animation:mq 14s linear infinite}
+.pr>div{animation:bob 3.5s ease-in-out infinite}
+.pr>div:nth-child(2){animation-delay:-1.7s}
+@keyframes bob{50%{translate:0 -18px}}
+.blob{opacity:0}
+body.show-blobs .blob{opacity:1}
+.blob.b1{animation:dA 20s ease-in-out infinite alternate,pulseA 4.5s ease-in-out infinite}
+.blob.b2{animation:dB 24s ease-in-out infinite alternate,pulseB 5.5s ease-in-out infinite}
+@keyframes pulseA{0%,100%{scale:1}50%{scale:1.25}}
+@keyframes pulseB{0%,100%{scale:1.15}50%{scale:.85}}
+.btn::after{animation:shine3 4s cubic-bezier(.45,0,.55,1) infinite}
+.mx{animation:mx 1.6s linear infinite alternate}
+.my{animation:my 1.6s ease-in-out infinite}
+@keyframes mx{to{transform:translateX(calc(min(100vw,520px) - 36px - 46px))}}
+@keyframes my{0%,100%{transform:translateY(0)}50%{transform:translateY(-96px)}}
+.h.on,.d.on{animation:pop .5s cubic-bezier(.22,1,.36,1)}
 </style>
 </head>
 <body>
