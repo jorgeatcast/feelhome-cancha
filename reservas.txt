@@ -1,0 +1,4 @@
+# Horarios ocupados de Feel Home Cancha.
+# Una línea por reserva: AÑO-MES-DÍA HORA-INICIO-HORA-FIN Nombre
+# Ejemplo (quita el # del inicio para activarla):
+# 2026-12-20 19-21 Carlos R.
