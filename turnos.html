@@ -9,150 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<script>
-const $=id=>document.getElementById(id);
-const SB="https://earimtuchbvgdoeqfybe.supabase.co";
-const PK="sb_publishable_NCTovYHb15hBAOB1mUb_EQ_uRg7moFA";
-const H={apikey:PK,Authorization:"Bearer "+PK,"Content-Type":"application/json"};
-const LP="America/La_Paz";
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmt=d=>new Date(d).toLocaleString("es-BO",{timeZone:LP,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
-const money=n=>Number(n).toFixed(2);
-const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"]};
-let turnos=[],sel=null;
-
-$("mq").textContent=("ANÓTATE  •  JUEGA  •  REPITE  •  ").repeat(10);
-function msg(t,ok){const m=$("msg");m.textContent=t;m.className=ok?"ok":"";m.hidden=false;m.style.animation="none";void m.offsetWidth;m.style.animation="";clearTimeout(msg.t);msg.t=setTimeout(()=>m.hidden=true,6000)}
-async function get(q){const r=await fetch(SB+"/rest/v1/"+q,{headers:H});return r.ok?r.json():[]}
-async function rpc(fn,body){
-  const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(body)});
-  const t=await r.text();
-  if(!r.ok){let m="No se pudo completar.";try{m=JSON.parse(t).message||m}catch(e){}throw new Error(m)}
-  return t;
-}
-const esEq=t=>t.modo==="equipos";
-const maxLug=t=>esEq(t)?3:15;
-const cuotaDe=t=>esEq(t)?Number(t.total)/3:Number(t.total)/15;
-const etiquetaCuota=t=>esEq(t)?"cuota por equipo":"cuota por jugador";
-function estadoDe(t,n){
-  const now=new Date(),ini=new Date(t.inicio);
-  if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false};
-  if(t.bloqueado)return{k:"ok",txt:"Confirmado · se juega",open:false};
-  if(now>=ini)return{k:"bad",txt:"Ya empezó",open:false};
-  const falta=Math.max(0,(esEq(t)?3:10)-n);
-  return{k:"warn",txt:falta?`Faltan ${falta} para jugar`:"Listo para jugar",open:n<maxLug(t)};
-}
-
-async function load(){
-  const desde=new Date(Date.now()-86400000).toISOString();
-  turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
-  const box=$("list");box.innerHTML="";
-  if(!turnos.length){box.innerHTML='<div class="card gl"><p>No hay turnos abiertos por ahora.</p></div>';upd();return}
-  for(const t of turnos){
-    const anot=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc");
-    box.append(card(t,anot));
-  }
-  if(sel&&!turnos.find(t=>t.id===sel))sel=null;
-  upd();
-  document.querySelectorAll(".rv").forEach(el=>io.observe(el));
-}
-
-function card(t,anot){
-  const n=anot.length,st=estadoDe(t,n),ini=new Date(t.inicio),cierre=new Date(ini.getTime()-3*3600000),now=new Date();
-  const cuota=cuotaDe(t),enc=n?anot[n-1]:null,max=maxLug(t);
-  const el=document.createElement("div");
-  el.className="turn card gl rv"+(sel===t.id?" on":"");
-  const seats=[];
-  for(let p=1;p<=max;p++){
-    const a=anot.find(x=>x.posicion===p);
-    const lbl=esEq(t)?`Equipo ${p}`:String(p).padStart(2,"0");
-    seats.push(a?`<div class="seat"><span>${lbl}</span><small>${esc(a.nombre)}</small></div>`
-                 :`<div class="seat free"><span>${lbl}</span><small>Libre</small></div>`);
-  }
-  const puedeQuitar=st.open&&now<cierre&&!t.bloqueado&&n>0;
-  const tags=[esEq(t)?"Equipos":"Individual",t.apuesta?`Apuesta · ${money(t.monto_cabeza)} Bs. por cabeza`:""].filter(Boolean)
-             .map(x=>`<span class="gl tag">${esc(x)}</span>`).join("");
-  el.innerHTML=`
-    <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
-    <div class="tags">${tags}</div>
-    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${etiquetaCuota(t)}</p>
-    <div class="big" style="font-size:clamp(40px,12vw,58px)">${money(cuota)}<span class="bs">Bs.</span></div>
-    <p class="tsub">Total ${money(t.total)} Bs.${esEq(t)?" entre 3 equipos":" entre 15 lugares"}</p>
-    ${enc?`<p class="tsub" style="margin-top:8px">Encargado: <b style="color:var(--tx)">${esc(enc.nombre)}</b></p>`:""}
-    <div class="seats" style="${esEq(t)?"grid-template-columns:repeat(3,minmax(0,1fr))":""}">${seats.join("")}</div>
-    ${t.reglas?`<div class="reglas"><b style="color:var(--tx)">Reglas</b>\n${esc(t.reglas)}</div>`:""}
-    ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}
-    ${!st.open&&!ESTADO[t.estado]&&now>=cierre&&!t.bloqueado&&n>0?`<p class="tsub" style="margin-top:10px">La lista ya no permite quitar anotados.</p>`:""}`;
-  el.onclick=e=>{
-    if(e.target.closest(".quitbtn"))return;
-    if(!st.open)return;
-    sel=sel===t.id?null:t.id;
-    document.querySelectorAll(".turn").forEach(x=>x.classList.remove("on"));
-    if(sel)el.classList.add("on");
-    upd();
-  };
-  const q=el.querySelector(".quitbtn");
-  if(q)q.onclick=async e=>{
-    e.stopPropagation();
-    const num=prompt(esEq(t)?"Número del equipo que quieres quitar (1, 2 o 3):":"Número de lugar que quieres quitar (ej. 05):");
-    if(!num)return;
-    const cel=prompt("Celular con el que te anotaste:");
-    if(!cel)return;
-    const a=anot.find(x=>x.posicion===Number(num));
-    if(!a){msg("Ese lugar no está ocupado.");return}
-    try{await rpc("desanotar",{p_anotado:a.id,p_cel:cel});msg("Anotación quitada.",true);load()}
-    catch(err){msg(err.message)}
-  };
-  return el;
-}
-
-function upd(){
-  const t=turnos.find(x=>x.id===sel);
-  if(!t){$("bar").classList.remove("on");return}
-  $("b1").textContent=`${fmt(t.inicio)} · ${money(cuotaDe(t))} Bs.`;
-  $("b2").textContent=`${etiquetaCuota(t)} · ${t.horas} h`;
-  $("bar").classList.add("on");
-}
-
-$("go").onclick=()=>{
-  const t=turnos.find(x=>x.id===sel);
-  if(!t)return;
-  const eq=esEq(t);
-  $("sum").textContent=`${fmt(t.inicio)}. ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.${t.apuesta?` Apuesta: ${money(t.monto_cabeza)} Bs. por cabeza.`:""}`;
-  $("jug").hidden=eq;$("equipo").hidden=!eq;
-  $("sheet").classList.add("on");$("bar").classList.remove("on");
-};
-$("back").onclick=()=>{$("sheet").classList.remove("on");upd()};
-["fn","ph","jug","equipo"].forEach(i=>$(i).oninput=e=>e.target.classList.remove("err"));
-
-$("rs").onclick=async()=>{
-  const t=turnos.find(x=>x.id===sel);
-  if(!t){msg("Elige un turno primero.");return}
-  const eq=esEq(t);
-  const name=$("fn").value.trim().replace(/\s+/g," "),cel=$("ph").value.replace(/[^\d+]/g,"");
-  const nombres=eq?[$("equipo").value.trim()]:$("jug").value.split("\n").map(x=>x.trim()).filter(Boolean);
-  if(name.split(" ").length<2){$("fn").classList.add("err");msg("Escribe tu nombre y apellido.");return}
-  if(cel.length<7){$("ph").classList.add("err");msg("Escribe tu número de celular.");return}
-  if(!nombres.length||!nombres[0]){(eq?$("equipo"):$("jug")).classList.add("err");msg(eq?"Escribe el nombre de tu equipo.":"Escribe al menos un jugador.");return}
-  const ocup=await get("anotados_publicos?select=id&turno_id=eq."+t.id);
-  const libres=maxLug(t)-ocup.length;
-  if(nombres.length>libres){msg(libres?`Solo quedan ${libres} lugares libres.`:"Ya no quedan lugares en este turno.");return}
-  const btn=$("rs");btn.disabled=true;btn.textContent="Anotando...";
-  try{
-    for(const j of nombres){
-      await rpc("anotar",{p_turno:t.id,p_anot_nombre:name,p_anot_cel:cel,p_jugador:j,p_mostrar:$("mostrar").checked});
-    }
-    $("sheet").classList.remove("on");sel=null;
-    $("fn").value="";$("ph").value="";$("jug").value="";$("equipo").value="";
-    msg("¡Listo! Ya estás anotado.",true);load();
-  }catch(e){msg(e.message)}
-  btn.disabled=false;btn.textContent="Anotar";
-};
-
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
-load();
-setInterval(load,60000);
-</script>
+<script>document.documentElement.classList.add("js")</script>
 <style>
 :root{--bg:#0d1626;--bg2:#17253d;--line:#ffffff26;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--bl:#2f6bff;--cy:#29d3ff;color-scheme:dark;box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--bg)}
@@ -522,7 +379,7 @@ let turnos=[],sel=null;
 
 $("mq").textContent=("ANÓTATE  •  JUEGA  •  REPITE  •  ").repeat(10);
 function msg(t,ok){const m=$("msg");m.textContent=t;m.className=ok?"ok":"";m.hidden=false;m.style.animation="none";void m.offsetWidth;m.style.animation="";clearTimeout(msg.t);msg.t=setTimeout(()=>m.hidden=true,6000)}
-async function get(q){const r=await fetch(SB+"/rest/v1/"+q,{headers:H});return r.ok?r.json():[]}
+async function get(q){const r=await fetch(SB+"/rest/v1/"+q,{headers:H});if(!r.ok){const t=await r.text();throw new Error("Error "+r.status+": "+t)}return r.json()}
 async function rpc(fn,body){
   const r=await fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(body)});
   const t=await r.text();
@@ -539,6 +396,9 @@ function estadoDe(t,n){
 }
 
 async function load(){
+  try{await loadTurnos()}catch(e){$("list").innerHTML=`<div class="card gl"><p style="color:#ff8a8a;font-weight:600">No se pudieron cargar los turnos.</p><p class="tsub" style="word-break:break-all">${esc(e.message)}</p></div>`}
+}
+async function loadTurnos(){
   const desde=new Date(Date.now()-86400000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");box.innerHTML="";
