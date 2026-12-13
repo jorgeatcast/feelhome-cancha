@@ -482,46 +482,43 @@ $("go").onclick=()=>{
   $("sum").textContent=`${fmt(t.inicio)}. ${eq?"Apuesta por cabeza":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.`;
   $("form").innerHTML=`
     <p class="tsub">Datos de quien anota</p>
-    <input id="fn" placeholder="Tu nombre y apellido" autocomplete="name">
-    <input id="ph" placeholder="Tu número de celular" inputmode="tel" autocomplete="tel">
+    <input id="fn" placeholder="Nombre" autocomplete="given-name">
+    <input id="fa" placeholder="Apellido" autocomplete="family-name">
+    <input id="ph" placeholder="Número de celular (el del grupo)" inputmode="tel" autocomplete="tel">
+    <p class="tsub" style="font-size:12px;margin:-4px 0 10px">Estos datos no se muestran en la página. Si quien anota no cumple las normas, la sanción es para quien anotó.</p>
     ${eq?`
       <p class="tsub">Nombre de tu equipo</p>
       <input id="eq" placeholder="Nombre del equipo">
     `:`
-      <p class="tsub" style="margin-top:8px">Jugadores. Solo el apodo se muestra. Nombre y número son privados.</p>
-      <div id="jugs">${filaJugador(0)}</div>
-      <button class="quitbtn" id="addj" type="button" style="margin:8px 0 12px">+ Agregar otro jugador</button>
+      <p class="tsub" style="margin-top:8px">Jugadores. Escribe su nombre o apodo, así se verá en la página.</p>
+      <div id="jugs"><input class="jap" placeholder="Nombre o apodo"></div>
+      <button class="quitbtn" id="addj" type="button" style="margin:8px 0 12px">+ Agregar jugador</button>
     `}
     ${t.reglas?`<div class="reglas" style="margin-top:6px">${esc(t.reglas)}</div>`:""}
     <button class="btn" id="rs" style="margin-top:14px">Anotar</button>
     <p style="margin-top:14px;font-size:14px">Pagas en la cancha, al terminar de jugar.</p>`;
-  if(!eq)$("addj").onclick=()=>{$("jugs").insertAdjacentHTML("beforeend",filaJugador($("jugs").children.length))};
+  if(!eq)$("addj").onclick=()=>{$("jugs").insertAdjacentHTML("beforeend",'<input class="jap" placeholder="Nombre o apodo">')};
   $("rs").onclick=()=>enviar(t,eq);
   $("sheet").classList.add("on");$("bar").classList.remove("on");
 };
 $("back").onclick=()=>{$("sheet").classList.remove("on");upd()};
 
 async function enviar(t,eq){
-  const name=$("fn").value.trim().replace(/\s+/g," "),cel=$("ph").value.replace(/[^\d+]/g,"");
-  if(name.split(" ").length<2){msg("Escribe tu nombre y apellido.");return}
+  const nom=$("fn").value.trim().replace(/\s+/g," "),ape=$("fa").value.trim().replace(/\s+/g," "),cel=$("ph").value.replace(/[^\d+]/g,"");
+  if(!nom||!ape){msg("Escribe tu nombre y apellido.");return}
   if(cel.length<7){msg("Escribe tu número de celular.");return}
+  const anotador=(nom+" "+ape);
   const btn=$("rs");btn.disabled=true;btn.textContent="Anotando...";
   try{
     if(eq){
       const e=$("eq").value.trim();
       if(!e){msg("Escribe el nombre de tu equipo.");throw new Error("x")}
-      await rpc("anotar",{p_turno:t.id,p_anot_nombre:name,p_anot_cel:cel,p_jugador:e,p_mostrar:true,p_nombre_completo:null,p_numero_grupo:null,p_equipo:e});
+      await rpc("anotar",{p_turno:t.id,p_anot_nombre:anotador,p_anot_cel:cel,p_jugador:e,p_mostrar:true,p_nombre_completo:null,p_numero_grupo:null,p_equipo:e});
     }else{
-      const filas=[...document.querySelectorAll(".jrow")].map(f=>({
-        ap:f.querySelector(".jap").value.trim(),nom:f.querySelector(".jnom").value.trim().replace(/\s+/g," "),
-        num:f.querySelector(".jnum").value.trim(),mos:f.querySelector(".jmos").checked}));
-      if(!filas.length){msg("Agrega al menos un jugador.");throw new Error("x")}
-      for(const f of filas){
-        if(f.nom.split(" ").length<2){msg("Cada jugador necesita nombre y apellido (privado).");throw new Error("x")}
-        if(!f.num){msg("Cada jugador necesita su número del grupo (privado).");throw new Error("x")}
-      }
-      for(const f of filas){
-        await rpc("anotar",{p_turno:t.id,p_anot_nombre:name,p_anot_cel:cel,p_jugador:f.ap||f.nom,p_mostrar:f.mos,p_nombre_completo:f.nom,p_numero_grupo:f.num,p_equipo:null});
+      const nombres=[...document.querySelectorAll(".jap")].map(i=>i.value.trim().replace(/\s+/g," ")).filter(Boolean);
+      if(!nombres.length){msg("Escribe al menos un jugador.");throw new Error("x")}
+      for(const n of nombres){
+        await rpc("anotar",{p_turno:t.id,p_anot_nombre:anotador,p_anot_cel:cel,p_jugador:n,p_mostrar:true,p_nombre_completo:null,p_numero_grupo:null,p_equipo:null});
       }
     }
     $("sheet").classList.remove("on");sel=null;

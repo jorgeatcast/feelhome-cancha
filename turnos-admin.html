@@ -180,17 +180,16 @@ async function load(){
           <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
         </div>`:`
         <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre||"")}</b>
-          <div><em>Nombre: ${esc(a.nombre_completo||"-")} · Grupo: ${esc(a.numero_grupo||"-")}</em></div>
-          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}${a.mostrar_nombre?"":" · nombre oculto"}</em></div>
+          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
         </div>`).join("");
     div.innerHTML=`
       <b>${esc(fmt(t.inicio))} · ${t.horas} h</b>
       <div class="sub"><span class="tag">${eq?"Equipos":"Individual"}</span>${eq?`${t.max_equipos} equipos · apuesta ${money(cuota)} Bs. por cabeza`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`} · ${n}/${eq?t.max_equipos:15} · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</div>
       ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
       <div style="margin-top:10px">${filas||'<p class="sub">Sin anotados todavía.</p>'}</div>
-      ${t.estado==="abierto"?`<button class="no" style="margin-top:10px" data-id="${t.id}">Cancelar turno</button>`:""}`;
-    const b=div.querySelector("button[data-id]");
-    if(b)b.onclick=()=>cancelar(t.id);
+      <div class="top" style="margin-top:10px">${t.estado==="abierto"?`<button class="no" data-cancel="${t.id}">Cancelar turno</button>`:""}${t.estado!=="abierto"?`<button class="no" data-borrar="${t.id}">Borrar definitivamente</button>`:""}</div>`;
+    const c=div.querySelector("[data-cancel]");if(c)c.onclick=()=>cancelar(t.id);
+    const d=div.querySelector("[data-borrar]");if(d)d.onclick=()=>borrar(t.id);
     list.append(div);
   }
 }
@@ -211,6 +210,13 @@ async function crear(){
   if(!r.ok){msg("No se pudo crear el turno.");return}
   $("freglas").value="";$("fcuota").value="";$("ftot").value="";calcCuota();
   okm("Turno creado.");load();
+}
+
+async function borrar(id){
+  if(!confirm("¿Borrar este turno para siempre? Ya no aparecerá en el historial ni en la página de turnos."))return;
+  const r=await fetch(SB+"/rest/v1/turnos?id=eq."+id,{method:"DELETE",headers:{...(await H()),Prefer:"return=minimal"}});
+  if(!r.ok){msg("No se pudo borrar el turno.");return}
+  okm("Turno borrado.");load();
 }
 
 async function cancelar(id){
