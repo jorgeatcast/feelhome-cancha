@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Turnos · Admin</title>
+<style>
+:root{--bg:#0d1626;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--line:#ffffff26}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 60px}
+h1{font:900 26px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 12px}
+h2{font:900 20px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:22px 0 10px}
+p{color:var(--mut);margin:0}
+input,select{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:#ffffff14;color:var(--tx);font:500 16px 'DM Sans',sans-serif;margin:6px 0 10px}
+select option{color:#0d1626}
+button{font-family:inherit;cursor:pointer}
+.btn{width:100%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;font-weight:700;font-size:16px;border:0;border-radius:16px;padding:15px;margin-top:6px}
+.btn:disabled{opacity:.4}
+.gray{background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.ok{background:#3ddc84;color:#0d1626;border:0;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.no{background:#ff6b6b;color:#0d1626;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px}
+.box{background:#ffffff0f;border:1px solid var(--line);border-radius:22px;padding:14px}
+.card{background:#17253d;border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0}
+.card b{font:900 18px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;display:block}
+.sub{font-size:13px;color:var(--mut)}
+.jug{padding:8px 0;border-bottom:1px solid #ffffff14;font-size:15px}
+.jug:last-child{border-bottom:0}
+.jug em{font-style:normal;color:var(--mut);font-size:13px}
+.top{display:flex;gap:8px;flex-wrap:wrap}
+#msg{color:#ff8a8a;min-height:22px;font-weight:600;margin-top:10px}
+#okm{color:#3ddc84;min-height:22px;font-weight:600;margin-top:10px}
+@keyframes msgShake{0%{opacity:0;transform:translateY(-8px)}15%{opacity:1;transform:translateY(0)}25%{transform:translateX(-8px)}37%{transform:translateX(8px)}49%{transform:translateX(-6px)}61%{transform:translateX(6px)}73%{transform:translateX(-3px)}85%{transform:translateX(2px)}100%{transform:translateX(0)}}
+#msg:not(:empty),#lmsg:not(:empty){animation:msgShake .6s cubic-bezier(.36,.07,.19,.97) both}
+[hidden]{display:none!important}
+
+/* mismo estilo que la página de la cancha */
+body{background:radial-gradient(900px 620px at 88% -6%,#2f6bff44,transparent 60%),radial-gradient(700px 540px at -18% 28%,#29d3ff2e,transparent 60%),#0d1626!important}
+.gl,.box,.card{background:linear-gradient(145deg,#ffffff1f 0%,#ffffff06 50%,#ffffff14 100%);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);border:1px solid #ffffff44;box-shadow:inset 0 1px 0 #ffffff66,0 16px 40px #0008}
+.box{border-radius:26px;padding:18px}
+.card{border-radius:22px;padding:16px}
+button{transition:transform .5s cubic-bezier(.22,1,.36,1)}
+button:active{transform:scale(.96)}
+.btn{box-shadow:inset 0 1px 0 #ffffffaa,0 10px 26px #ff6a3d55;position:relative;overflow:hidden}
+.btn::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(100deg,transparent,#ffffffaa,transparent);transform:skewX(-20deg);animation:shine3 4s cubic-bezier(.45,0,.55,1) infinite;pointer-events:none}
+@keyframes shine3{0%{transform:translateX(-150%) skewX(-20deg);opacity:0}15%{opacity:1}60%{transform:translateX(330%) skewX(-20deg);opacity:1}72%,100%{transform:translateX(330%) skewX(-20deg);opacity:0}}
+#msg:not(:empty){animation:msgShake .6s cubic-bezier(.36,.07,.19,.97) both}
+.quitbtn{display:none}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <h1>Entrar como admin</h1>
+  <input id="us" placeholder="Usuario" autocomplete="username" autocapitalize="none">
+  <input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="ln">Entrar</button>
+  <p id="lmsg" style="color:#ff8a8a;font-weight:600;margin-top:10px"></p>
+</div>
+
+<div id="panel" hidden>
+  <h1>Turnos de voleibol</h1>
+  <div class="top"><button class="ok" id="rf">Actualizar</button><button class="gray" id="out">Cerrar sesión</button></div>
+  <p id="msg"></p><p id="okm"></p>
+
+  <h2>Crear turno</h2>
+  <div class="box">
+    <p>Fecha</p>
+    <input id="fd" type="date">
+    <p>Hora de inicio</p>
+    <select id="fh"></select>
+    <p>Horas que dura</p>
+    <select id="fdur"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
+    <p>Total de la cancha (Bs.)</p>
+    <input id="ftot" type="number" min="1" step="0.5" placeholder="Ej. 300">
+    <button class="btn" id="crear">Crear turno</button>
+  </div>
+
+  <h2>Turnos</h2>
+  <div id="list"></div>
+</div>
+
+<script>
+// turnos admin
+const SB="https://earimtuchbvgdoeqfybe.supabase.co";
+const PK="sb_publishable_NCTovYHb15hBAOB1mUb_EQ_uRg7moFA";
+const KEY="fh_admin_turnos";
+const LP="America/La_Paz";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=d=>new Date(d).toLocaleString("es-BO",{timeZone:LP,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const p2=n=>String(n).padStart(2,"0");
+const hoyLP=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
+let sess=JSON.parse(localStorage.getItem(KEY)||"null");
+
+function save(d){sess={access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000};localStorage.setItem(KEY,JSON.stringify(sess))}
+function logout(){localStorage.removeItem(KEY);sess=null;$("panel").hidden=true;$("login").hidden=false}
+async function token(){
+  if(!sess)return null;
+  if(Date.now()<sess.exp-60000)return sess.access;
+  const r=await fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:PK,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sess.refresh})});
+  if(!r.ok){logout();return null}
+  save(await r.json());return sess.access;
+}
+async function H(extra){return {apikey:PK,Authorization:"Bearer "+(await token()),"Content-Type":"application/json",...(extra||{})}}
+function msg(t){$("okm").textContent="";$("msg").textContent=t}
+function okm(t){$("msg").textContent="";$("okm").textContent=t}
+
+async function login(){
+  $("lmsg").textContent="";
+  const u=$("us").value.trim().toLowerCase();
+  const email=u.includes("@")?u:u+"@feelhome.com";
+  const r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:PK,"Content-Type":"application/json"},body:JSON.stringify({email,password:$("pw").value})});
+  const d=await r.json();
+  if(!r.ok||!d.access_token){$("lmsg").textContent="Usuario o contraseña incorrectos.";return}
+  save(d);$("pw").value="";show();
+}
+function show(){$("login").hidden=true;$("panel").hidden=false;load()}
+
+function llenarHoras(){
+  const s=$("fh");s.innerHTML="";
+  for(let h=8;h<=23;h++){const o=document.createElement("option");o.value=h;const hh=h%12||12;o.textContent=`${hh}:00 ${h<12?"am":"pm"}`;s.append(o)}
+  s.value=18;
+}
+
+async function load(){
+  const r=await fetch(SB+"/rest/v1/turnos?select=*&order=inicio.desc&limit=40",{headers:await H()});
+  if(!r.ok){logout();return}
+  const turnos=await r.json();
+  const list=$("list");list.innerHTML="";
+  if(!turnos.length){list.innerHTML="<p>No hay turnos creados.</p>";return}
+  for(const t of turnos){
+    const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
+    const anot=ar.ok?await ar.json():[];
+    const n=anot.length,cuota=(Number(t.total)/15).toFixed(2);
+    const div=document.createElement("div");div.className="card";
+    const cancel=t.estado==="abierto";
+    div.innerHTML=`
+      <b>${esc(fmt(t.inicio))} · ${t.horas} h</b>
+      <div class="sub">Total ${esc(t.total)} Bs. · cuota ${cuota} Bs. · ${n}/15 anotados · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</div>
+      <div style="margin-top:10px">${anot.map(a=>`
+        <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre)}</b>
+          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}${a.mostrar_nombre?"":" · nombre oculto"}</em></div>
+        </div>`).join("")||'<p class="sub">Sin anotados todavía.</p>'}</div>
+      ${cancel?`<button class="no" style="margin-top:10px" data-id="${t.id}">Cancelar turno</button>`:""}`;
+    const b=div.querySelector("button[data-id]");
+    if(b)b.onclick=()=>cancelar(t.id);
+    list.append(div);
+  }
+}
+
+async function crear(){
+  const f=$("fd").value,h=$("fh").value,dur=Number($("fdur").value),tot=Number($("ftot").value);
+  if(!f){msg("Elige la fecha.");return}
+  if(!(tot>0)){msg("Escribe el total de la cancha.");return}
+  const inicio=`${f}T${p2(h)}:00:00-04:00`;
+  const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({inicio,horas:dur,total:tot})});
+  if(r.status===409){msg("Ya existe un turno a esa hora.");return}
+  if(!r.ok){msg("No se pudo crear el turno.");return}
+  $("ftot").value="";okm("Turno creado.");load();
+}
+
+async function cancelar(id){
+  if(!confirm("¿Cancelar este turno? Los anotados no pagan nada."))return;
+  const r=await fetch(SB+"/rest/v1/turnos?id=eq."+id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({estado:"cancelado_falta"})});
+  if(!r.ok){msg("No se pudo cancelar.");return}
+  okm("Turno cancelado.");load();
+}
+
+$("ln").onclick=login;
+$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+$("rf").onclick=load;
+$("out").onclick=logout;
+$("crear").onclick=crear;
+$("fd").value=hoyLP();
+llenarHoras();
+if(sess)show();else $("login").hidden=false;
+</script>
+</body>
+</html>
