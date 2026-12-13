@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin cancha</title>
+<style>
+:root{--bg:#0d1626;--bg2:#17253d;--line:#ffffff26;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--bl:#2f6bff;--cy:#29d3ff}
+body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 40px}
+h1{font:900 26px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 12px}
+h2{font:900 20px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 10px}
+p{color:var(--mut);margin:0}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:#ffffff14;color:var(--tx);font:500 16px 'DM Sans',sans-serif;margin:6px 0 10px;box-sizing:border-box}
+button{font-family:inherit;cursor:pointer}
+.btn{width:100%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;font-weight:700;font-size:16px;border:0;border-radius:16px;padding:15px;margin-top:6px}
+.btn:disabled{opacity:.4}
+.gray{background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.ok{background:#3ddc84;color:#0d1626;border:0;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.no{background:#ff6b6b;color:#0d1626;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px}
+.box{background:#ffffff0f;border:1px solid var(--line);border-radius:22px;padding:14px}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
+.d{flex:0 0 62px;color:var(--tx);border-radius:16px;padding:8px 0;font:500 13px 'DM Sans',sans-serif;background:#ffffff14;border:1px solid var(--line);display:grid;justify-items:center}
+.d b{font:900 26px 'Big Shoulders Display',Impact,sans-serif;line-height:1.1}
+.d.on{background:linear-gradient(160deg,var(--cy),var(--bl));border-color:#fff6}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.h{background:#ffffff1a;color:var(--tx);border:1px solid #ffffff33;border-radius:14px;padding:10px 4px;display:grid;justify-items:center;gap:3px;min-height:58px;font:700 15px 'DM Sans',sans-serif}
+.h span,.h small{white-space:nowrap}
+.h small{font:500 12px 'DM Sans',sans-serif;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.h.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;border-color:transparent}
+.h.on small{color:#0d1626}
+.h:disabled{opacity:.35}
+.h.tk:disabled{opacity:1;border-style:dashed;background:repeating-linear-gradient(135deg,#ffffff12 0 5px,#ffffff05 5px 10px)}
+.h.tk small{color:var(--ac);font-weight:700}
+.sum{text-align:center;margin:12px 0 4px;min-height:22px;color:var(--tx);font-weight:600}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.card b{font:900 18px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;display:block}
+.est{font-size:13px;color:var(--mut);margin-top:6px}
+a{color:var(--ac)}
+#msg{color:#ff8a8a;min-height:22px;font-weight:600;margin-top:10px}
+#okm{color:#3ddc84;min-height:22px;font-weight:600;margin-top:10px}
+.top{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+
+@keyframes msgIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#msg:not(:empty),#okm:not(:empty),#lmsg:not(:empty){animation:msgIn .45s cubic-bezier(.22,1,.36,1) both}
+
+@keyframes msgShake{0%{opacity:0;transform:translateY(-8px)}15%{opacity:1;transform:translateY(0)}25%{transform:translateX(-8px)}37%{transform:translateX(8px)}49%{transform:translateX(-6px)}61%{transform:translateX(6px)}73%{transform:translateX(-3px)}85%{transform:translateX(2px)}100%{transform:translateX(0)}}
+#msg:not(:empty),#lmsg:not(:empty){animation:msgShake .6s cubic-bezier(.36,.07,.19,.97) both}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <h1>Entrar como admin</h1>
+  <input id="us" placeholder="Usuario" autocomplete="username" autocapitalize="none">
+  <input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn" id="ln">Entrar</button>
+  <p id="lmsg" style="color:#ff8a8a;font-weight:600;margin-top:10px"></p>
+</div>
+
+<div id="panel" hidden>
+  <h1>Panel de admin</h1>
+  <div class="top"><button class="ok" id="rf">Actualizar</button><button class="gray" id="out">Cerrar sesión</button></div>
+  <p id="msg"></p><p id="okm"></p>
+
+  <h2>Bloquear horas</h2>
+  <div class="box">
+    <p>1. Elige el día</p>
+    <div class="days" id="days"></div>
+    <p>2. Toca las horas que quieres bloquear</p>
+    <div class="row" id="hgrid" style="margin-top:8px"></div>
+    <div class="sum" id="sum">Toca las horas que quieres bloquear.</div>
+    <p>3. Escribe el nombre de quien reservó</p>
+    <input id="an" placeholder="Nombre y apellido">
+    <button class="btn" id="bk" disabled>Bloquear horas</button>
+  </div>
+
+  <h2>Reservas activas</h2>
+  <div id="list"></div>
+</div>
+
+<script>
+const SB="https://earimtuchbvgdoeqfybe.supabase.co";
+const PK="sb_publishable_NCTovYHb15hBAOB1mUb_EQ_uRg7moFA";
+const KEY="fh_admin";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const p2=n=>String(n).padStart(2,"0"),key=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const DN=["dom","lun","mar","mié","jue","vie","sáb"],MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fh=h=>{const hh=h%12||12;return hh+(h%24<12?" am":" pm")};
+const lab=d=>`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`;
+let sess=JSON.parse(localStorage.getItem(KEY)||"null");
+let rows=[],date=key(new Date()),sel=[];
+const days=[];for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);days.push(d)}
+
+function save(d){sess={access:d.access_token,refresh:d.refresh_token,exp:Date.now()+d.expires_in*1000};localStorage.setItem(KEY,JSON.stringify(sess))}
+function logout(){localStorage.removeItem(KEY);sess=null;$("panel").hidden=true;$("login").hidden=false}
+async function token(){
+  if(!sess)return null;
+  if(Date.now()<sess.exp-60000)return sess.access;
+  const r=await fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:PK,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:sess.refresh})});
+  if(!r.ok){logout();return null}
+  save(await r.json());return sess.access;
+}
+async function H(){return {apikey:PK,Authorization:"Bearer "+(await token()),"Content-Type":"application/json"}}
+function msg(t){$("okm").textContent="";$("msg").textContent=t}
+function okm(t){$("msg").textContent="";$("okm").textContent=t}
+
+async function login(){
+  $("lmsg").textContent="";
+  const u=$("us").value.trim().toLowerCase();
+  const email=u.includes("@")?u:u+"@feelhome.com";
+  const r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:PK,"Content-Type":"application/json"},body:JSON.stringify({email,password:$("pw").value})});
+  const d=await r.json();
+  if(!r.ok||!d.access_token){$("lmsg").textContent="Usuario o contraseña incorrectos.";return}
+  save(d);$("pw").value="";show();
+}
+function show(){$("login").hidden=true;$("panel").hidden=false;load()}
+
+async function load(){
+  const r=await fetch(SB+"/rest/v1/reservas?select=*&estado=neq.cancelada&order=fecha.desc,hora.asc",{headers:await H()});
+  if(!r.ok){logout();return}
+  rows=await r.json();
+  renderList();drawDays();drawHours();upd();
+}
+function renderList(){
+  $("list").innerHTML=rows.length?rows.map(x=>`<div class="card"><b>${esc(x.fecha)} · ${fh(x.hora)} a ${fh(x.hora+1)}</b>${esc(x.nombre)}<br><a href="tel:${esc(x.celular)}">${esc(x.celular)}</a><div class="est">Estado: ${esc(x.estado)}</div><div style="margin-top:10px"><button class="ok" onclick="st(${x.id},'confirmada')">Confirmar</button> <button class="no" onclick="st(${x.id},'cancelada')">Cancelar</button></div></div>`).join(""):"<p>No hay reservas activas.</p>";
+}
+async function st(id,e){
+  const r=await fetch(SB+"/rest/v1/reservas?id=eq."+id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({estado:e})});
+  if(!r.ok){msg("No se pudo actualizar.");return}
+  okm(e==="cancelada"?"Reserva cancelada. El horario quedó libre.":"Reserva confirmada.");
+  await load();
+}
+
+function drawDays(){
+  $("days").innerHTML="";
+  days.forEach(d=>{const b=document.createElement("button");b.className="d"+(key(d)===date?" on":"");
+    b.innerHTML=`${DN[d.getDay()]}<b>${d.getDate()}</b>${MN[d.getMonth()]}`;
+    b.onclick=()=>{date=key(d);sel=[];drawDays();drawHours();upd()};
+    $("days").append(b)});
+}
+function drawHours(){
+  const g=$("hgrid");g.innerHTML="";
+  const now=new Date(),today=key(now)===date;
+  const taken={};rows.forEach(r=>{if(r.fecha===date)taken[r.hora]=r.nombre});
+  for(let h=8;h<=23;h++){
+    const nm=taken[h],b=document.createElement("button");
+    b.className="h"+(sel.includes(h)?" on":"")+(nm!==undefined?" tk":"");
+    b.disabled=nm!==undefined||(today&&h<=now.getHours());
+    b.innerHTML=`<span>${fh(h)}</span><small>${nm!==undefined?esc(nm):"Libre"}</small>`;
+    b.onclick=()=>pick(h);
+    g.append(b);
+  }
+}
+function pick(h){
+  const lo=Math.min(...sel),hi=Math.max(...sel);
+  if(sel.includes(h)){sel=(h===lo||h===hi)?sel.filter(x=>x!==h):[h]}
+  else if(sel.length&&(h===hi+1||h===lo-1)){sel=[...sel,h].sort((a,b)=>a-b)}
+  else sel=[h];
+  drawHours();upd();
+}
+function upd(){
+  const n=$("an").value.trim();
+  if(!sel.length){$("sum").textContent="Toca las horas que quieres bloquear.";$("bk").disabled=true;return}
+  const lo=Math.min(...sel),hi=Math.max(...sel);
+  $("sum").textContent=`${lab(new Date(date+"T12:00:00"))}: de ${fh(lo)} a ${fh(hi+1)} (${sel.length} h)`;
+  $("bk").disabled=!n;
+}
+async function bloquear(){
+  const n=$("an").value.trim().replace(/\s+/g," ");
+  if(!sel.length){msg("Primero toca las horas.");return}
+  if(n.split(" ").length<2){msg("Escribe nombre y apellido.");return}
+  const ins=sel.map(h=>({fecha:date,hora:h,nombre:n,celular:"-",estado:"confirmada"}));
+  const r=await fetch(SB+"/rest/v1/reservas",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(ins)});
+  if(r.status===409){msg("Alguna de esas horas ya está reservada. Revisa la lista.");await load();return}
+  if(!r.ok){msg("No se pudieron bloquear las horas.");return}
+  sel=[];$("an").value="";okm("Horas bloqueadas.");await load();
+}
+
+$("ln").onclick=login;
+$("pw").onkeydown=e=>{if(e.key==="Enter")login()};
+$("rf").onclick=load;
+$("out").onclick=logout;
+$("an").oninput=upd;
+$("bk").onclick=bloquear;
+if(sess)show();else $("login").hidden=false;
+</script>
+</body>
+</html>
