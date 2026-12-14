@@ -395,7 +395,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=d=>new Date(d).toLocaleString("es-BO",{timeZone:LP,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const money=n=>Number(n).toFixed(2);
 const cuotaIndiv=total=>Math.ceil(Number(total)/15*2)/2;
-const cuotaDe=t=>t.tipo==="equipos"?Number(t.cuota_cabeza||0):cuotaIndiv(t.total);
+const cuotaDe=t=>t.tipo==="equipos"?Math.ceil(Number(t.total)/15*5*2)/2:Math.ceil(Number(t.total)/15*2)/2;
 const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"]};
 let turnos=[],sel=null;
 
@@ -451,7 +451,7 @@ function card(t,anot){
     <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
     <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos})`:"Individual (15 lugares)"}</p>
     <div class="big" style="font-size:clamp(40px,12vw,58px)">${money(cuota)}<span class="bs">Bs.</span></div>
-    <p class="tsub">${equipos?"Apuesta por cabeza":"Cuota por jugador"}${equipos?"":" · total "+money(t.total)+" Bs. entre 15"}</p>
+    <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"} · total "+money(t.total)+" Bs. entre 15"+(equipos?" × 5 jugadores":"")</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${enc&&!equipos?`<p class="tsub" style="margin-top:8px">Encargado: <b style="color:var(--tx)">${esc(enc.nombre)}</b></p>`:""}
     <div class="seats">${seats.join("")}</div>
@@ -530,7 +530,7 @@ function upd(){
   const t=turnos.find(x=>x.id===sel);
   if(!t){$("bar").classList.remove("on");return}
   $("b1").textContent=`${fmt(t.inicio)} · ${money(cuotaDe(t))} Bs.`;
-  $("b2").textContent=t.tipo==="equipos"?"Apuesta por cabeza":"Cuota por jugador";
+  $("b2").textContent=t.tipo==="equipos"?"Cuota por equipo":"Cuota por jugador";
   $("bar").classList.add("on");
 }
 
@@ -547,7 +547,7 @@ $("go").onclick=()=>{
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
   const eq=t.tipo==="equipos";
-  $("sum").textContent=`${fmt(t.inicio)}. ${eq?"Apuesta por cabeza":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.`;
+  $("sum").textContent=`${fmt(t.inicio)}. ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.`;
   $("form").innerHTML=`
     <p class="tsub">Datos de quien anota</p>
     <input id="fn" placeholder="Nombre" autocomplete="given-name">

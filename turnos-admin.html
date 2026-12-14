@@ -117,14 +117,12 @@ textarea{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line)
     <select id="fh"></select>
     <p>Horas que dura</p>
     <select id="fdur"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
-    <p>Total de la cancha (Bs.)</p>
-    <input id="ftot" type="number" min="1" step="0.5" placeholder="Ej. 300">
-    <div id="soloIndiv"><p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p></div>
+    <p>Total de la cancha (Bs.) · automático según precios</p>
+    <input id="ftot" type="number" readonly>
+    <p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p>
     <div id="soloEq" class="hide">
       <p>Número de equipos</p>
       <select id="fequip"><option value="2">2 equipos</option><option value="3" selected>3 equipos</option><option value="4">4 equipos</option><option value="5">5 equipos</option><option value="6">6 equipos</option></select>
-      <p>Apuesta por cabeza (Bs.)</p>
-      <input id="fcuota" type="number" min="0" step="0.5" placeholder="Ej. 20">
     </div>
     <p>Reglas o aclaraciones (opcional, se ven en la página)</p>
     <textarea id="freglas" placeholder="Ej. Se juega a 21 puntos. Llegar 15 minutos antes."></textarea>
@@ -145,7 +143,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=d=>new Date(d).toLocaleString("es-BO",{timeZone:LP,weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const p2=n=>String(n).padStart(2,"0");
 const money=n=>Number(n).toFixed(2);
+const rate=h=>h>=18?50:30;
+const totalCancha=(h0,dur)=>{let t=0;for(let h=h0;h<h0+dur;h++)t+=rate(h);return t};
 const cuotaIndiv=total=>Math.ceil(Number(total)/15*2)/2;
+const cuotaEquipo=total=>Math.ceil(Number(total)/15*5*2)/2;
+const cuotaDeTurno=t=>t.tipo==="equipos"?cuotaEquipo(t.total):cuotaIndiv(t.total);
 const hoyLP=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 let sess=JSON.parse(localStorage.getItem(KEY)||"null");
 let tipo="individual";
@@ -184,12 +186,13 @@ function setTipo(t){
   $("tI").classList.toggle("on",t==="individual");
   $("tE").classList.toggle("on",t==="equipos");
   $("soloEq").classList.toggle("hide",t!=="equipos");
-  $("soloIndiv").classList.toggle("hide",t!=="individual");
   calcCuota();
 }
 function calcCuota(){
-  const tot=Number($("ftot").value);
-  $("cuotaCalc").textContent=tot>0?`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. (total ÷ 15, redondeado a 0.50)`:"Escribe el total para ver la cuota.";
+  const tot=totalCancha(Number($("fh").value),Number($("fdur").value));
+  $("ftot").value=tot;
+  const eq=tipo==="equipos";
+  $("cuotaCalc").textContent=eq?`Cuota por equipo (÷ 15 × 5 jugadores, redondeada a 0.50): ${money(cuotaEquipo(tot))} Bs.`:`Cuota por jugador (÷ 15, redondeada a 0.50): ${money(cuotaIndiv(tot))} Bs.`;
 }
 
 async function load(){
@@ -214,16 +217,17 @@ async function load(){
 }
 
 function abrirDetalle(t,anot,eq,cap){
-  const cuota=eq?Number(t.cuota_cabeza||0):cuotaIndiv(t.total);
+  const cuota=cuotaDeTurno(t);
   const filas=anot.map(a=>`<div class="jug"><div class="jtop"><b>${a.posicion}. ${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><button class="quitA" data-quit="${a.id}">Quitar</button></div><div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div></div>`).join("")||'<p class="sub">Sin anotados todavía.</p>';
   const ov=document.createElement("div");ov.className="overlay";
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
     <h3 class="mt">${esc(fmt(t.inicio))}</h3>
-    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · apuesta ${money(cuota)} Bs. por cabeza`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`}</p>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · cuota por equipo ${money(cuota)} Bs.`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     <div class="mlist">${filas}</div>
     <div class="mbtns1">
+      ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
       ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar turno</button>':'<button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>'}
       <button class="mb mcancel" data-act="close">Cerrar</button>
     </div></div>`;
@@ -232,26 +236,66 @@ function abrirDetalle(t,anot,eq,cap){
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
   ov.querySelector('[data-act="close"]').onclick=close;
   const c=ov.querySelector('[data-act="cancel"]');if(c)c.onclick=()=>{close();cancelar(t.id)};
+  const ed=ov.querySelector('[data-act="edit"]');if(ed)ed.onclick=()=>{close();abrirEditar(t,anot.length)};
   const bo=ov.querySelector('[data-act="borrar"]');if(bo)bo.onclick=()=>{close();borrar(t.id)};
   ov.querySelectorAll("[data-quit]").forEach(x=>x.onclick=()=>{close();quitarAnotado(x.dataset.quit)});
 }
 
 async function crear(){
-  const f=$("fd").value,h=$("fh").value,dur=Number($("fdur").value),tot=Number($("ftot").value);
+  const f=$("fd").value,h=Number($("fh").value),dur=Number($("fdur").value);
+  const tot=totalCancha(h,dur);
   const reglas=$("freglas").value.trim()||null;
   if(!f){msg("Elige la fecha.");return}
-  if(!(tot>0)){msg("Escribe el total de la cancha.");return}
-  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,tipo,reglas};
-  if(tipo==="equipos"){
-    body.max_equipos=Number($("fequip").value);
-    body.cuota_cabeza=Number($("fcuota").value||0);
-    if(!(body.cuota_cabeza>=0)){msg("Escribe la apuesta por cabeza.");return}
-  }
+  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,tipo,reglas,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
+  if(tipo==="equipos")body.max_equipos=Number($("fequip").value);
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
   if(r.status===409){msg("Ya existe un turno a esa hora.");return}
   if(!r.ok){msg("No se pudo crear el turno.");return}
-  $("freglas").value="";$("fcuota").value="";$("ftot").value="";calcCuota();
+  $("freglas").value="";calcCuota();
   okm("Turno creado.");load();
+}
+
+function horaLP(iso){return new Date(new Date(iso).getTime()-4*3600000)}
+function abrirEditar(t,nAnot){
+  const eq=t.tipo==="equipos",d=horaLP(t.inicio);
+  const fd=d.toISOString().slice(0,10),hActual=d.getUTCHours();
+  let horas="";for(let h=8;h<=23;h++){horas+=`<option value="${h}"${h===hActual?" selected":""}>${h%12||12}:00 ${h<12?"am":"pm"}</option>`}
+  const durs=[1,2,3,4].map(x=>`<option value="${x}"${x===t.horas?" selected":""}>${x} hora${x>1?"s":""}</option>`).join("");
+  const eqs=[2,3,4,5,6,7,8].map(x=>`<option value="${x}"${x===t.max_equipos?" selected":""}>${x} equipos</option>`).join("");
+  const ov=document.createElement("div");ov.className="overlay";
+  ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
+    <h3 class="mt">Configurar turno</h3>
+    <p class="mtxt">Tipo: ${eq?"Equipos":"Individual"} (no se puede cambiar)</p>
+    <p>Fecha</p><input id="ed-f" type="date" value="${fd}">
+    <p>Hora de inicio</p><select id="ed-h">${horas}</select>
+    <p>Horas que dura</p><select id="ed-d">${durs}</select>
+    ${eq?`<p>Número de equipos</p><select id="ed-e">${eqs}</select>`:""}
+    <p>Reglas o aclaraciones (opcional)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
+    <p class="sub" id="ed-c" style="margin:10px 0"></p>
+    <div class="mbtns1"><button class="mb mok" data-act="save">Guardar cambios</button><button class="mb mcancel" data-act="close">Cancelar</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const q=id=>ov.querySelector("#"+id);
+  const upd=()=>{const tot=totalCancha(+q("ed-h").value,+q("ed-d").value);
+    q("ed-c").textContent=`Total de la cancha: ${tot} Bs. · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs.`};
+  q("ed-h").onchange=upd;q("ed-d").onchange=upd;upd();
+  const close=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  ov.querySelector('[data-act="close"]').onclick=close;
+  ov.querySelector('[data-act="save"]').onclick=async()=>{
+    const f=q("ed-f").value,h=+q("ed-h").value,dur=+q("ed-d").value;
+    if(!f){msg("Elige la fecha.");return}
+    const tot=totalCancha(h,dur);
+    const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,reglas:q("ed-r").value.trim()||null,cuota_cabeza:eq?cuotaEquipo(tot):null};
+    if(eq){
+      body.max_equipos=+q("ed-e").value;
+      if(body.max_equipos<nAnot){msg(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
+    }
+    const r=await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
+    if(r.status===409){msg("Ya existe un turno a esa hora.");return}
+    if(!r.ok){msg("No se pudo guardar el cambio.");return}
+    close();okm("Turno actualizado.");load();
+  };
 }
 
 async function quitarAnotado(id){
@@ -307,7 +351,7 @@ $("out").onclick=logout;
 $("crear").onclick=crear;
 $("tI").onclick=()=>setTipo("individual");
 $("tE").onclick=()=>setTipo("equipos");
-$("ftot").oninput=calcCuota;
+$("fh").onchange=calcCuota;$("fdur").onchange=calcCuota;
 $("fd").value=hoyLP();
 llenarHoras();calcCuota();
 if(sess)show();else $("login").hidden=false;
