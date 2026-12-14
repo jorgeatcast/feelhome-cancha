@@ -49,6 +49,7 @@ button:active{transform:scale(.96)}
 
 textarea{width:100%;background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:14px;font:500 16px 'DM Sans',sans-serif;margin:6px 0 10px}
 .chk{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:14px;margin:6px 0 12px}
+.quitA{margin-top:6px;background:#ffffff14;border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:4px 10px;font-size:12px;cursor:pointer}
 .reglas{white-space:pre-wrap;color:var(--mut);font-size:14px;margin-top:8px}
 
 .tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px}
@@ -181,6 +182,7 @@ async function load(){
         </div>`:`
         <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre||"")}</b>
           <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
+          <button class="quitA" data-quit="${a.id}">Quitar</button>
         </div>`).join("");
     div.innerHTML=`
       <b>${esc(fmt(t.inicio))} · ${t.horas} h</b>
@@ -188,6 +190,7 @@ async function load(){
       ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
       <div style="margin-top:10px">${filas||'<p class="sub">Sin anotados todavía.</p>'}</div>
       <div class="top" style="margin-top:10px">${t.estado==="abierto"?`<button class="no" data-cancel="${t.id}">Cancelar turno</button>`:""}${t.estado!=="abierto"?`<button class="no" data-borrar="${t.id}">Borrar definitivamente</button>`:""}</div>`;
+    div.querySelectorAll("[data-quit]").forEach(b=>b.onclick=()=>quitarAnotado(b.dataset.quit));
     const c=div.querySelector("[data-cancel]");if(c)c.onclick=()=>cancelar(t.id);
     const d=div.querySelector("[data-borrar]");if(d)d.onclick=()=>borrar(t.id);
     list.append(div);
@@ -212,6 +215,12 @@ async function crear(){
   okm("Turno creado.");load();
 }
 
+async function quitarAnotado(id){
+  if(!confirm("¿Quitar esta anotación?"))return;
+  const r=await fetch(SB+"/rest/v1/anotados?id=eq."+id,{method:"DELETE",headers:{...(await H()),Prefer:"return=minimal"}});
+  if(!r.ok){msg("No se pudo quitar.");return}
+  okm("Anotación quitada.");load();
+}
 async function borrar(id){
   if(!confirm("¿Borrar este turno para siempre? Ya no aparecerá en el historial ni en la página de turnos."))return;
   const r=await fetch(SB+"/rest/v1/turnos?id=eq."+id,{method:"DELETE",headers:{...(await H()),Prefer:"return=minimal"}});

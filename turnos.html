@@ -309,6 +309,7 @@ body{overflow-x:clip}
 .seat span{font:900 18px 'Big Shoulders Display',Impact,sans-serif}
 .seat small{font:500 12px 'DM Sans',sans-serif;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat.free{opacity:.45;border-style:dashed;box-shadow:none}
+.jug2{padding:8px 0;border-bottom:1px solid #ffffff14;font-size:15px}
 .quitbtn{margin-top:14px;background:#ffffff14;border:1px solid var(--line);color:var(--mut);border-radius:14px;padding:10px 14px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 textarea{width:100%;background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:14px;font:500 16px 'DM Sans',sans-serif;margin-bottom:12px;min-height:110px;box-shadow:inset 0 1px 1px #ffffff30}
 textarea.err{border-color:#ff6b6b}
@@ -446,14 +447,20 @@ function card(t,anot){
   const q=el.querySelector(".quitbtn");
   if(q)q.onclick=async e=>{
     e.stopPropagation();
-    const num=prompt(equipos?"Número del equipo a quitar (ej. 2):":"Número de lugar a quitar (ej. 05):");
-    if(!num)return;
-    const cel=prompt("Celular con el que te anotaste:");
-    if(!cel)return;
-    const a=anot.find(x=>x.posicion===Number(num));
-    if(!a){msg("Ese lugar no está ocupado.");return}
-    try{await rpc("desanotar",{p_anotado:a.id,p_cel:cel});msg("Anotación quitada.",true);load()}
-    catch(err){msg(err.message)}
+    const num=prompt("Número de tu lugar (vacío = quitar todas tus anotaciones):");
+    if(num===null)return;
+    const pin=prompt("Tu PIN de 4 dígitos:");
+    if(!pin)return;
+    let anotadoId=null;
+    if(num.trim()){
+      const a=anot.find(x=>x.posicion===Number(num));
+      if(!a){msg("Ese lugar no está ocupado.");return}
+      anotadoId=a.id;
+    }
+    try{
+      const c=await rpc("quitar_con_pin",{p_turno:t.id,p_pin:pin.trim(),p_anotado:anotadoId});
+      msg(`Se quitaron ${c} anotación${c>1?"es":""}.`,true);load();
+    }catch(err){msg(err.message)}
   };
   return el;
 }
@@ -507,24 +514,56 @@ async function enviar(t,eq){
   const nom=$("fn").value.trim().replace(/\s+/g," "),ape=$("fa").value.trim().replace(/\s+/g," "),cel=$("ph").value.replace(/[^\d+]/g,"");
   if(!nom||!ape){msg("Escribe tu nombre y apellido.");return}
   if(cel.length<7){msg("Escribe tu número de celular.");return}
-  const anotador=(nom+" "+ape);
+  let jugadores;
+  if(eq){
+    const e=$("eq").value.trim();
+    if(!e){msg("Escribe el nombre de tu equipo.");return}
+    jugadores=[e];
+  }else{
+    jugadores=[...document.querySelectorAll(".jap")].map(i=>i.value.trim().replace(/\s+/g," ")).filter(Boolean);
+    if(!jugadores.length){msg("Escribe al menos un jugador.");return}
+  }
   const btn=$("rs");btn.disabled=true;btn.textContent="Anotando...";
-  try{
-    if(eq){
-      const e=$("eq").value.trim();
-      if(!e){msg("Escribe el nombre de tu equipo.");throw new Error("x")}
-      await rpc("anotar",{p_turno:t.id,p_anot_nombre:anotador,p_anot_cel:cel,p_jugador:e,p_mostrar:true,p_nombre_completo:null,p_numero_grupo:null,p_equipo:e});
-    }else{
-      const nombres=[...document.querySelectorAll(".jap")].map(i=>i.value.trim().replace(/\s+/g," ")).filter(Boolean);
-      if(!nombres.length){msg("Escribe al menos un jugador.");throw new Error("x")}
-      for(const n of nombres){
-        await rpc("anotar",{p_turno:t.id,p_anot_nombre:anotador,p_anot_cel:cel,p_jugador:n,p_mostrar:true,p_nombre_completo:null,p_numero_grupo:null,p_equipo:null});
-      }
+  const anotador=nom+" "+ape;
+  let pin="",ok=false,err=null;
+  for(let i=0;i<5&&!ok;i++){
+    pin=String(Math.floor(1000+Math.random()*9000));
+    try{
+      await rpc("anotar_varios",{p_turno:t.id,p_anot_nombre:anotador,p_anot_cel:cel,p_jugadores:jugadores,p_mostrar:true,p_equipo:eq?jugadores[0]:null,p_pin:pin});
+      ok=true;
+    }catch(e){
+      if(/PIN_REPETIDO/.test(e.message))continue;
+      err=e;break;
     }
-    $("sheet").classList.remove("on");sel=null;
-    msg("¡Listo! Ya estás anotado.",true);load();
-  }catch(err){if(err.message!=="x")msg(err.message)}
-  finally{btn.disabled=false;btn.textContent="Anotar"}
+  }
+  btn.disabled=false;btn.textContent="Anotar";
+  if(err){msg(err.message);return}
+  if(!ok){msg("No se pudo generar tu PIN. Intenta de nuevo.");return}
+  mostrarResumen(t,eq,anotador,cel,jugadores,pin);
+  sel=null;load();
+}
+
+function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
+  $("sum").textContent="";
+  $("form").innerHTML=`
+    <div class="gl" style="border-radius:22px;padding:18px;margin-bottom:12px">
+      <p class="tsub">Quien anotó</p>
+      <b style="font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase">${esc(anotador)}</b>
+      <p class="tsub">${esc(cel)}</p>
+    </div>
+    <div class="gl" style="border-radius:22px;padding:18px;margin-bottom:12px">
+      <p class="tsub">${eq?"Equipo":"Jugadores anotados"}</p>
+      ${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}
+      <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
+    </div>
+    <div class="gl" style="border-radius:22px;padding:18px;text-align:center">
+      <p class="tsub">Tu PIN para quitar anotaciones</p>
+      <div class="big" style="font-size:56px;letter-spacing:10px">${pin}</div>
+      <p class="tsub" style="margin-top:8px">Guárdalo. Lo necesitas para quitar uno o todos tus lugares, hasta 3 horas antes del turno.</p>
+    </div>
+    <button class="btn" id="listo" style="margin-top:14px">Listo</button>`;
+  $("listo").onclick=()=>$("sheet").classList.remove("on");
+  $("sheet").classList.add("on");$("bar").classList.remove("on");
 }
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
