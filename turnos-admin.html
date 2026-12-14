@@ -156,6 +156,8 @@ body.show-glow .glow{opacity:1}
     <p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p>
     <p>Reglas o aclaraciones (opcional, se ven en la página)</p>
     <textarea id="freglas" placeholder="Ej. Se juega a 21 puntos. Llegar 15 minutos antes."></textarea>
+    <p>Nota del admin (opcional, se ve en "Más detalles")</p>
+    <textarea id="fobs" placeholder="Ej. Traer pelota propia. Cancha con luz desde las 6."></textarea>
     <button class="btn" id="crear">Crear turno</button>
   </div>
 
@@ -329,10 +331,12 @@ function abrirDetalle(t,anot,eq,cap){
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
+    ${t.observacion?`<div class="reglas"><b>Nota del admin:</b> ${esc(t.observacion)}</div>`:""}
     <div class="mlist">${filas}</div>
     <div class="mbtns1">
       ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
       ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar con motivo</button>':""}
+      <button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>
       <button class="mb mcancel" data-act="close">Cerrar</button>
     </div></div>`;
   document.body.appendChild(ov);
@@ -340,6 +344,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
   ov.querySelector('[data-act="close"]').onclick=close;
   const c=ov.querySelector('[data-act="cancel"]');if(c)c.onclick=()=>{close();cancelar(t.id)};
+  const bd=ov.querySelector('[data-act="borrar"]');if(bd)bd.onclick=()=>{close();borrarTurno(t.id)};
   const ed=ov.querySelector('[data-act="edit"]');if(ed)ed.onclick=()=>{close();abrirEditar(t,anot.length)};
 
   ov.querySelectorAll("[data-quit]").forEach(x=>x.onclick=()=>{close();quitarAnotado(x.dataset.quit)});
@@ -351,7 +356,7 @@ async function crear(){
   if(!f){msg("Elige la fecha.");return}
   if(h==null){msg("Elige una hora para el turno.");return}
   const tot=totalCancha(h,d);
-  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
+  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,observacion:$("fobs").value.trim()||null,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
   if(tipo==="equipos")body.max_equipos=e;
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
   if(!r.ok){
@@ -360,7 +365,7 @@ async function crear(){
     else{try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}}
     msg(m);return;
   }
-  $("freglas").value="";
+  $("freglas").value="";$("fobs").value="";
   okm("Turno creado.");load();
 }
 
@@ -374,6 +379,7 @@ function abrirEditar(t,nAnot){
     <p class="mtxt">Tipo: ${eq?"Equipos":"Individual"} (no se puede cambiar)</p>
     <div id="ed-sel"></div>
     <p>Reglas o aclaraciones (opcional)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
+    <p>Nota del admin (opcional)</p><textarea id="ed-obs">${esc(t.observacion||"")}</textarea>
     <p class="sub" id="ed-c" style="margin:10px 0"></p>
     <p id="ed-err" style="color:#ff8a8a;font-size:14px;line-height:1.4;margin:0 0 8px" hidden></p>
     <div class="mbtns1"><button class="mb mok" data-act="save">Guardar cambios</button><button class="mb mcancel" data-act="close">Cancelar</button></div>
@@ -404,6 +410,8 @@ function abrirEditar(t,nAnot){
       try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}
       err(m);return;
     }
+    const obs=q("ed-obs").value.trim()||null;
+    await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({observacion:obs})});
     close();okm("Turno actualizado.");load();
   };
 }
@@ -440,6 +448,13 @@ function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",pelig
   });
 }
 
+async function borrarTurno(id){
+  const ok=await dialogo({titulo:"Borrar turno",texto:"Se borra la lista con todos sus anotados. Los jugadores ya no la verán. No se puede deshacer.",ok:"Sí, borrar",peligro:true});
+  if(!ok)return;
+  const r=await fetch(SB+"/rest/v1/rpc/borrar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id})});
+  if(!r.ok){let m="No se pudo borrar.";try{const j=await r.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
+  okm("Turno borrado.");load();
+}
 async function cancelar(id){
   const r=await dialogo({titulo:"Cancelar turno",texto:"Los jugadores verán este motivo en la página. Los anotados no pagan nada.",campos:[{placeholder:"Motivo (ej. Lluvia, cancha en mantenimiento)",required:true,max:160}],ok:"Cancelar turno",cancel:"Volver",peligro:true});
   if(!r)return;

@@ -392,6 +392,19 @@ body.show-glow .glow{opacity:1}
 @keyframes seatIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .prog i{transition:width .6s ease}
 @media(prefers-reduced-motion:reduce){.glow,.btn,.seat,.lista[open] .seat{animation:none!important}}
+
+/* ===== v10: lista resumida por fechas ===== */
+.dia{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 8px;color:var(--tx);line-height:1}
+.fila{width:100%;display:grid;grid-template-columns:1.25fr .9fr .8fr auto;gap:8px;align-items:center;text-align:left;padding:14px;margin-bottom:10px;border-radius:18px;color:var(--tx);cursor:pointer;font:inherit;border:1px solid #ffffff26;background:linear-gradient(135deg,#ffffff1f,#ffffff08);transition:transform .35s cubic-bezier(.3,1.5,.6,1)}
+.fila:active{transform:scale(.98)}
+.fila b{display:block;font:700 15px 'DM Sans',sans-serif;color:var(--tx)}
+.fila small{display:block;font-size:12px;color:var(--mut);margin-top:3px;line-height:1.3}
+.fila .mas{color:var(--ac);font:700 13px 'DM Sans',sans-serif;white-space:nowrap}
+.detbox{max-width:480px;max-height:88vh;overflow:auto;text-align:left}
+.detbox .cerrar-det{width:100%;margin-bottom:10px}
+.detbox .card{margin-top:0}
+.card .lbl{display:inline;font:700 14px 'DM Sans',sans-serif;text-transform:none;color:var(--tx);line-height:inherit}
+@media(max-width:380px){.fila{grid-template-columns:1fr 1fr}.fila .mas{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -471,16 +484,53 @@ function estadoDe(t,n){
 async function load(){
   try{await loadTurnos()}catch(e){$("list").innerHTML=`<div class="card gl"><p style="color:#ff8a8a;font-weight:600">No se pudieron cargar los turnos.</p><p class="tsub" style="word-break:break-all">${esc(e.message)}</p></div>`}
 }
+const ANOT={};
+const lpDate=x=>new Date(new Date(x).getTime()-4*3600000);
+const sfx=h=>h<12?"am":"pm";
+const hh12=h=>h%12||12;
+function rango(t){
+  const h0=lpDate(t.inicio).getUTCHours(),h1=(h0+t.horas)%24;
+  return sfx(h0)===sfx(h1)?`${hh12(h0)} – ${hh12(h1)} ${sfx(h1)}`:`${hh12(h0)} ${sfx(h0)} – ${hh12(h1)} ${sfx(h1)}`;
+}
+function diaLargo(x){
+  const d=lpDate(x);
+  return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"});
+}
+function renderResumen(){
+  let html="",last="";
+  for(const t of turnos){
+    const dia=diaLargo(t.inicio);
+    if(dia!==last){html+=`<h3 class="dia">${esc(dia)}</h3>`;last=dia}
+    const n=(ANOT[t.id]||[]).length,eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,st=estadoDe(t,n);
+    html+=`<button class="fila gl" type="button" data-id="${t.id}">
+      <span class="fa"><b>${rango(t)}</b><small>${t.horas} h · ${eq?"Equipos":"Individual"}</small></span>
+      <span class="fb"><b>${money(cuotaDe(t))} Bs.</b><small>${eq?"por equipo":"por jugador"}</small></span>
+      <span class="fc"><b>${n}/${cap}</b><small>${st.k==="warn"?"Abierto":st.k==="ok"?"Confirmado":"Cerrado"}</small></span>
+      <span class="mas">Más detalles ›</span>
+    </button>`;
+  }
+  return html;
+}
+function abrirDetalle(id){
+  const t=turnos.find(x=>x.id===id);if(!t)return;
+  const ov=document.createElement("div");ov.className="overlay";
+  ov.innerHTML=`<div class="modalbox detbox" role="dialog" aria-modal="true"><button class="btn ghost cerrar-det" type="button">Cerrar</button><div class="dwrap"></div></div>`;
+  document.body.appendChild(ov);
+  const el=card(t,ANOT[id]||[]);
+  el.classList.remove("rv");
+  ov.querySelector(".dwrap").append(el);
+  const close=()=>ov.remove();
+  ov.querySelector(".cerrar-det").onclick=close;
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
+}
 async function loadTurnos(){
   const desde=new Date(Date.now()-86400000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
-  const box=$("list");box.innerHTML="";
+  const box=$("list");
   if(!turnos.length){box.innerHTML='<div class="card gl"><p>No hay turnos abiertos por ahora.</p></div>';upd();return}
-  for(const t of turnos){
-    const anot=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc");
-    box.append(card(t,anot));
-  }
-  if(sel&&!turnos.find(t=>t.id===sel))sel=null;
+  for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
+  box.innerHTML=renderResumen();
+  box.onclick=e=>{const b=e.target.closest(".fila");if(b)abrirDetalle(+b.dataset.id)};
   upd();
   document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 }
@@ -507,7 +557,8 @@ function card(t,anot){
       <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"}<br>Total ${money(t.total)} Bs. ÷ ${equipos?"15 × 5":"15"}</p>
     </div>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
-    ${t.motivo?`<div class="reglas" style="border-color:#ff6b6b88"><b style="color:var(--tx)">Motivo:</b> ${esc(t.motivo)}</div>`:""}
+    ${t.motivo?`<div class="reglas" style="border-color:#ff6b6b88"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</div>`:""}
+    ${t.observacion?`<div class="reglas"><b class="lbl">Nota del admin:</b> ${esc(t.observacion)}</div>`:""}
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${n}"><i style="width:${pct}%"></i></div>
     <p class="tsub prog-t">${n} de ${cap} ${equipos?"equipos":"lugares"} ocupados${enc&&!equipos?` · Encargado: <b class="enc">${esc(enc.nombre)}</b>`:""}</p>
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
@@ -515,7 +566,7 @@ function card(t,anot){
     ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}
     ${!st.open&&!ESTADO[t.estado]&&now>=cierre&&!t.bloqueado&&now<ini&&now>=cierre&&!puedeQuitar?`<p class="tsub" style="margin-top:10px">La lista ya no permite quitar anotados.</p>`:""}`;
   const gb=el.querySelector(".go-card");
-  if(gb)gb.onclick=()=>{sel=t.id;$("go").onclick()};
+  if(gb)gb.onclick=()=>{sel=t.id;document.querySelectorAll(".overlay").forEach(o=>o.remove());$("go").onclick()};
   const q=el.querySelector(".quitbtn");
   if(q)q.onclick=async e=>{
     e.stopPropagation();
