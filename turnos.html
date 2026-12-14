@@ -472,13 +472,20 @@ async function rpc(fn,body){
   return t;
 }
 function estadoDe(t,n){
-  const now=new Date(),ini=new Date(t.inicio),meta=t.tipo==="equipos"?t.max_equipos:10;
-  if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false};
-  if(t.bloqueado)return{k:"ok",txt:"Confirmado · se juega",open:false};
-  if(now>=ini)return{k:"bad",txt:"Ya empezó",open:false};
-  const falta=Math.max(0,meta-n),eq=t.tipo==="equipos",cap=eq?t.max_equipos:15;
-  const txt=eq?(falta?`Faltan ${falta} equipo${falta===1?"":"s"}`:"Equipos completos"):(falta?`Faltan ${falta} para jugar`:`Se juega · quedan ${cap-n} lugares`);
-  return{k:falta?"warn":"ok",txt,open:n<cap};
+  const now=new Date(),ini=new Date(t.inicio),fin=new Date(ini.getTime()+t.horas*3600000);
+  const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,meta=eq?t.max_equipos:10;
+  if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false,corto:"Cancelado"};
+  if(t.bloqueado){
+    if(now>=fin)return{k:"bad",txt:"Terminado",open:false,corto:"Terminado"};
+    if(now>=ini)return{k:"ok",txt:"Jugando ahora",open:false,corto:"Jugando"};
+    return{k:"ok",txt:"Confirmado · se juega",open:false,corto:"Confirmado"};
+  }
+  if(now>=ini)return{k:"bad",txt:"Ya empezó",open:false,corto:"Cerrado"};
+  if(n>=cap)return{k:"ok",txt:"Lista llena",open:false,corto:"Llena"};
+  const falta=Math.max(0,meta-n);
+  if(n===0)return{k:"warn",txt:eq?"Abierta · sin equipos":"Abierta · sin anotados",open:true,corto:"Abierto"};
+  if(falta>0)return{k:"warn",txt:eq?`Llenándose · faltan ${falta} equipo${falta===1?"":"s"}`:`Llenándose · faltan ${falta} para jugar`,open:true,corto:"Llenándose"};
+  return{k:"ok",txt:`Se juega · quedan ${cap-n} lugares`,open:true,corto:"Completo"};
 }
 
 async function load(){
@@ -503,9 +510,9 @@ function renderResumen(){
     if(dia!==last){html+=`<h3 class="dia">${esc(dia)}</h3>`;last=dia}
     const n=(ANOT[t.id]||[]).length,eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,st=estadoDe(t,n);
     html+=`<button class="fila gl" type="button" data-id="${t.id}">
-      <span class="fa"><b>${rango(t)}</b><small>${t.horas} h · ${eq?"Equipos":"Individual"}</small></span>
+      <span class="fa"><b>${rango(t)}</b><small>${t.horas} h · ${eq?(t.apuesta?"Equipos · con apuesta":"Equipos · sin apuesta"):"Individual"}</small></span>
       <span class="fb"><b>${money(cuotaDe(t))} Bs.</b><small>${eq?"por equipo":"por jugador"}</small></span>
-      <span class="fc"><b>${n}/${cap}</b><small>${st.k==="warn"?"Abierto":st.k==="ok"?"Confirmado":"Cerrado"}</small></span>
+      <span class="fc"><b>${n}/${cap}</b><small>${st.corto}</small></span>
       <span class="mas">Más detalles ›</span>
     </button>`;
   }
@@ -551,14 +558,13 @@ function card(t,anot){
   const pct=Math.round(n/cap*100);
   el.innerHTML=`
     <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
-    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos})`:"Individual (15 lugares)"}</p>
+    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos}) · ${t.apuesta?"con apuesta":"sin apuesta"}`:"Individual (15 lugares)"}</p>
     <div class="cuota">
       <div class="big">${money(cuota)}<span class="bs">Bs.</span></div>
       <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"}<br>Total ${money(t.total)} Bs. ÷ ${equipos?"15 × 5":"15"}</p>
     </div>
-    ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
+    ${t.reglas?`<div class="reglas"><b class="lbl">Observaciones:</b> ${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas" style="border-color:#ff6b6b88"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</div>`:""}
-    ${t.observacion?`<div class="reglas"><b class="lbl">Nota del admin:</b> ${esc(t.observacion)}</div>`:""}
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${n}"><i style="width:${pct}%"></i></div>
     <p class="tsub prog-t">${n} de ${cap} ${equipos?"equipos":"lugares"} ocupados${enc&&!equipos?` · Encargado: <b class="enc">${esc(enc.nombre)}</b>`:""}</p>
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
