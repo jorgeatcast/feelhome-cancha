@@ -331,6 +331,24 @@ textarea.err{border-color:#ff6b6b}
 .jrow input{margin:4px 0 8px}
 .jrow .chk{margin:2px 0 0}
 .quitbtn{margin-top:14px;background:#ffffff14;border:1px solid var(--line);color:var(--mut);border-radius:14px;padding:10px 14px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+
+/* cuadros de diálogo propios */
+@keyframes fadeO{from{opacity:0}to{opacity:1}}
+@keyframes popM{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes shakeD{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.overlay{position:fixed;inset:0;z-index:60;background:#0d162699;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;animation:fadeO .3s ease both}
+.modalbox{width:100%;max-width:380px;border-radius:26px;padding:22px;background:linear-gradient(145deg,#1d2f50f5,#0d1626f5);border:1px solid #ffffff3a;box-shadow:inset 0 1px 0 #ffffff55,0 24px 60px #000a;animation:popM .45s cubic-bezier(.22,1,.36,1) both}
+.mt{font:900 26px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin-bottom:8px;color:var(--tx)}
+.mtxt{color:var(--mut);font-size:15px;margin-bottom:12px}
+.mi{width:100%;background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:14px;font:500 17px 'DM Sans',sans-serif;margin:6px 0 10px;box-sizing:border-box;outline:none}
+.mi:focus{border-color:var(--cy)}
+.mi.err{border-color:#ff6b6b;animation:shakeD .4s}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mb{border:0;border-radius:16px;padding:14px;font:700 16px 'DM Sans',sans-serif;cursor:pointer;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.mb:active{transform:scale(.96)}
+.mcancel{background:#ffffff14;color:var(--tx);border:1px solid var(--line)}
+.mok{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;box-shadow:inset 0 1px 0 #fffa,0 8px 22px #ff6a3d55}
+.mok.danger{background:linear-gradient(135deg,#ff6b6b,#c0392b);color:#fff;box-shadow:inset 0 1px 0 #fff6,0 8px 22px #c0392b66}
 </style>
 </head>
 <body>
@@ -450,14 +468,41 @@ function card(t,anot){
   const q=el.querySelector(".quitbtn");
   if(q)q.onclick=async e=>{
     e.stopPropagation();
-    const pin=prompt("Tu PIN de 4 dígitos:");
-    if(!pin)return;
+    const r=await dialogo({titulo:"Quitar anotación",texto:"Escribe tu PIN de 4 dígitos para ver tus anotaciones.",campos:[{placeholder:"PIN de 4 dígitos",inputmode:"numeric",max:4,required:true}],ok:"Continuar"});
+    if(!r)return;
+    const pin=r[0];
     let lista;
-    try{lista=JSON.parse(await rpc("ver_con_pin",{p_turno:t.id,p_pin:pin.trim()}))}
+    try{lista=JSON.parse(await rpc("ver_con_pin",{p_turno:t.id,p_pin:pin}))}
     catch(err){msg(err.message);return}
-    mostrarMenuQuitar(t,pin.trim(),lista);
+    mostrarMenuQuitar(t,pin,lista);
   };
   return el;
+}
+
+
+function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",peligro=false}){
+  return new Promise(res=>{
+    const ov=document.createElement("div");ov.className="overlay";
+    ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
+      <h3 class="mt">${esc(titulo)}</h3>
+      ${texto?`<p class="mtxt">${esc(texto)}</p>`:""}
+      ${campos.map((c,i)=>`<input class="mi" data-i="${i}" placeholder="${esc(c.placeholder||"")}" inputmode="${c.inputmode||"text"}" maxlength="${c.max||60}" autocomplete="off">`).join("")}
+      <div class="mbtns"><button class="mb mcancel" type="button">${esc(cancel)}</button><button class="mb mok${peligro?" danger":""}" type="button">${esc(ok)}</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const inputs=[...ov.querySelectorAll(".mi")];
+    const close=v=>{ov.remove();res(v)};
+    if(inputs[0])setTimeout(()=>inputs[0].focus(),50);
+    ov.querySelector(".mcancel").onclick=()=>close(null);
+    ov.querySelector(".mok").onclick=()=>{
+      const vals=inputs.map(i=>i.value.trim());
+      const bad=campos.findIndex((c,i)=>c.required&&!vals[i]);
+      if(bad>=0){inputs[bad].classList.add("err");inputs[bad].focus();return}
+      close(campos.length?vals:true);
+    };
+    inputs.forEach(inp=>inp.addEventListener("keydown",e=>{if(e.key==="Enter")ov.querySelector(".mok").click()}));
+    ov.addEventListener("click",e=>{if(e.target===ov)close(null)});
+  });
 }
 
 function mostrarMenuQuitar(t,pin,lista){
