@@ -446,7 +446,7 @@ function card(t,anot){
     seats.push(a?`<div class="seat"><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small></div>`
                  :`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);
   }
-  const puedeQuitar=st.open&&now<cierre&&!t.bloqueado&&n>0;
+  const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<cierre&&now<ini&&n>0;
   el.innerHTML=`
     <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
     <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos})`:"Individual (15 lugares)"}</p>
@@ -456,7 +456,7 @@ function card(t,anot){
     ${enc&&!equipos?`<p class="tsub" style="margin-top:8px">Encargado: <b style="color:var(--tx)">${esc(enc.nombre)}</b></p>`:""}
     <div class="seats">${seats.join("")}</div>
     ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}
-    ${!st.open&&!ESTADO[t.estado]&&now>=cierre&&!t.bloqueado&&now<ini&&!t.bloqueado&&!puedeQuitar?`<p class="tsub" style="margin-top:10px">La lista ya no permite quitar anotados.</p>`:""}`;
+    ${!st.open&&!ESTADO[t.estado]&&now>=cierre&&!t.bloqueado&&now<ini&&now>=cierre&&!puedeQuitar?`<p class="tsub" style="margin-top:10px">La lista ya no permite quitar anotados.</p>`:""}`;
   el.onclick=e=>{
     if(e.target.closest(".quitbtn"))return;
     if(!st.open)return;

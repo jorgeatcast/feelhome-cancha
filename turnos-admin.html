@@ -77,6 +77,16 @@ textarea{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line)
 .mcancel{background:#ffffff14;color:var(--tx);border:1px solid var(--line)}
 .mok{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;box-shadow:inset 0 1px 0 #fffa,0 8px 22px #ff6a3d55}
 .mok.danger{background:linear-gradient(135deg,#ff6b6b,#c0392b);color:#fff;box-shadow:inset 0 1px 0 #fff6,0 8px 22px #c0392b66}
+
+.compact{padding:14px 16px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.crow b{font-size:15px}
+.verbtn{margin-top:10px;background:#ffffff14;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:8px 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+.big-m{max-width:520px;max-height:86vh;overflow:auto}
+.mlist{margin-top:10px}
+.jtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mbtns1{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.mbtns1 .mb{flex:1;min-width:150px}
 </style>
 </head>
 <body>
@@ -191,28 +201,39 @@ async function load(){
   for(const t of turnos){
     const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
     const anot=ar.ok?await ar.json():[];
-    const eq=t.tipo==="equipos",n=anot.length;
-    const cuota=eq?Number(t.cuota_cabeza||0):cuotaIndiv(t.total);
-    const div=document.createElement("div");div.className="card";
-    const filas=anot.map(a=>eq?`
-        <div class="jug"><b style="font:inherit">Equipo ${esc(a.equipo||a.jugador_nombre)}</b>
-          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
-        </div>`:`
-        <div class="jug"><b style="font:inherit">${a.posicion}. ${esc(a.jugador_nombre||"")}</b>
-          <div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div>
-          <button class="quitA" data-quit="${a.id}">Quitar</button>
-        </div>`).join("");
+    const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,n=anot.length;
+    const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":"Cancelado · falta");
+    const div=document.createElement("div");div.className="card compact";
     div.innerHTML=`
-      <b>${esc(fmt(t.inicio))} · ${t.horas} h</b>
-      <div class="sub"><span class="tag">${eq?"Equipos":"Individual"}</span>${eq?`${t.max_equipos} equipos · apuesta ${money(cuota)} Bs. por cabeza`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`} · ${n}/${eq?t.max_equipos:15} · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</div>
-      ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
-      <div style="margin-top:10px">${filas||'<p class="sub">Sin anotados todavía.</p>'}</div>
-      <div class="top" style="margin-top:10px">${t.estado==="abierto"?`<button class="no" data-cancel="${t.id}">Cancelar turno</button>`:""}${t.estado!=="abierto"?`<button class="no" data-borrar="${t.id}">Borrar definitivamente</button>`:""}</div>`;
-    div.querySelectorAll("[data-quit]").forEach(b=>b.onclick=()=>quitarAnotado(b.dataset.quit));
-    const c=div.querySelector("[data-cancel]");if(c)c.onclick=()=>cancelar(t.id);
-    const d=div.querySelector("[data-borrar]");if(d)d.onclick=()=>borrar(t.id);
+      <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
+      <div class="sub">${n}/${cap} · ${esc(est)}</div>
+      <button class="verbtn" type="button">Ver detalles</button>`;
+    div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
     list.append(div);
   }
+}
+
+function abrirDetalle(t,anot,eq,cap){
+  const cuota=eq?Number(t.cuota_cabeza||0):cuotaIndiv(t.total);
+  const filas=anot.map(a=>`<div class="jug"><div class="jtop"><b>${a.posicion}. ${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><button class="quitA" data-quit="${a.id}">Quitar</button></div><div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div></div>`).join("")||'<p class="sub">Sin anotados todavía.</p>';
+  const ov=document.createElement("div");ov.className="overlay";
+  ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
+    <h3 class="mt">${esc(fmt(t.inicio))}</h3>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · apuesta ${money(cuota)} Bs. por cabeza`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`}</p>
+    <p class="mtxt">${anot.length}/${cap} anotados · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
+    ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
+    <div class="mlist">${filas}</div>
+    <div class="mbtns1">
+      ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar turno</button>':'<button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>'}
+      <button class="mb mcancel" data-act="close">Cerrar</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  ov.querySelector('[data-act="close"]').onclick=close;
+  const c=ov.querySelector('[data-act="cancel"]');if(c)c.onclick=()=>{close();cancelar(t.id)};
+  const bo=ov.querySelector('[data-act="borrar"]');if(bo)bo.onclick=()=>{close();borrar(t.id)};
+  ov.querySelectorAll("[data-quit]").forEach(x=>x.onclick=()=>{close();quitarAnotado(x.dataset.quit)});
 }
 
 async function crear(){
