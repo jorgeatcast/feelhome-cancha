@@ -310,6 +310,9 @@ body{overflow-x:clip}
 .seat small{font:500 12px 'DM Sans',sans-serif;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat.free{opacity:.45;border-style:dashed;box-shadow:none}
 .jug2{padding:8px 0;border-bottom:1px solid #ffffff14;font-size:15px}
+.pick{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #ffffff14;font-size:16px;cursor:pointer}
+.pick:last-child{border-bottom:0}
+.pick input{width:20px;height:20px;accent-color:var(--ac)}
 .quitbtn{margin-top:14px;background:#ffffff14;border:1px solid var(--line);color:var(--mut);border-radius:14px;padding:10px 14px;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 textarea{width:100%;background:#ffffff14;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:14px;font:500 16px 'DM Sans',sans-serif;margin-bottom:12px;min-height:110px;box-shadow:inset 0 1px 1px #ffffff30}
 textarea.err{border-color:#ff6b6b}
@@ -447,22 +450,35 @@ function card(t,anot){
   const q=el.querySelector(".quitbtn");
   if(q)q.onclick=async e=>{
     e.stopPropagation();
-    const num=prompt("Número de tu lugar (vacío = quitar todas tus anotaciones):");
-    if(num===null)return;
     const pin=prompt("Tu PIN de 4 dígitos:");
     if(!pin)return;
-    let anotadoId=null;
-    if(num.trim()){
-      const a=anot.find(x=>x.posicion===Number(num));
-      if(!a){msg("Ese lugar no está ocupado.");return}
-      anotadoId=a.id;
-    }
-    try{
-      const c=await rpc("quitar_con_pin",{p_turno:t.id,p_pin:pin.trim(),p_anotado:anotadoId});
-      msg(`Se quitaron ${c} anotación${c>1?"es":""}.`,true);load();
-    }catch(err){msg(err.message)}
+    let lista;
+    try{lista=JSON.parse(await rpc("ver_con_pin",{p_turno:t.id,p_pin:pin.trim()}))}
+    catch(err){msg(err.message);return}
+    mostrarMenuQuitar(t,pin.trim(),lista);
   };
   return el;
+}
+
+function mostrarMenuQuitar(t,pin,lista){
+  const bloqueado=new Date()>=new Date(new Date(t.inicio).getTime()-3*3600000);
+  $("sum").textContent=bloqueado?"Ya no se pueden quitar anotaciones (faltan menos de 3 horas).":"Marca a quién quieres quitar.";
+  $("form").innerHTML=`
+    <div class="gl" style="border-radius:22px;padding:8px 16px">
+      ${lista.map(x=>`<label class="pick"><input type="checkbox" value="${x.id}" ${bloqueado?"disabled":""}><span><b>${x.posicion}.</b> ${esc(x.nombre)}</span></label>`).join("")}
+    </div>
+    <button class="btn" id="quitar" style="margin-top:14px" ${bloqueado?"disabled":""}>Quitar seleccionados</button>
+    <button class="quitbtn" id="todos" style="margin-top:10px;width:100%" ${bloqueado?"disabled":""}>Quitar todas mis anotaciones</button>`;
+  $("sheet").classList.add("on");$("bar").classList.remove("on");
+  const quitar=async ids=>{
+    if(!ids.length){msg("Marca al menos uno.");return}
+    try{
+      for(const id of ids)await rpc("quitar_con_pin",{p_turno:t.id,p_pin:pin,p_anotado:id});
+      $("sheet").classList.remove("on");msg("Anotaciones quitadas.",true);load();
+    }catch(err){msg(err.message)}
+  };
+  $("quitar").onclick=()=>quitar([...document.querySelectorAll("#form input[type=checkbox]:checked")].map(i=>Number(i.value)));
+  $("todos").onclick=()=>quitar(lista.map(x=>x.id));
 }
 
 function upd(){
