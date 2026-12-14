@@ -145,8 +145,6 @@ body.show-glow .glow{opacity:1}
     <select id="fh"></select>
     <p>Horas que dura</p>
     <select id="fdur"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
-    <p>Total de la cancha (Bs.) · automático según precios</p>
-    <input id="ftot" type="number" readonly>
     <p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p>
     <div id="soloEq" class="hide">
       <p>Número de equipos</p>
@@ -220,9 +218,8 @@ function setTipo(t){
 }
 function calcCuota(){
   const tot=totalCancha(Number($("fh").value),Number($("fdur").value));
-  $("ftot").value=tot;
   const eq=tipo==="equipos";
-  $("cuotaCalc").textContent=eq?`Cuota por equipo (÷ 15 × 5 jugadores, redondeada a 0.50): ${money(cuotaEquipo(tot))} Bs.`:`Cuota por jugador (÷ 15, redondeada a 0.50): ${money(cuotaIndiv(tot))} Bs.`;
+  $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot))} Bs. · precio según la página de reservas`:`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
 }
 
 async function load(){
@@ -235,7 +232,7 @@ async function load(){
     const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
     const anot=ar.ok?await ar.json():[];
     const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,n=anot.length;
-    const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":"Cancelado · falta");
+    const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":(t.estado==="cancelado_admin"?"Cancelado por admin":"Cancelado · falta"));
     const div=document.createElement("div");div.className="card compact";
     div.innerHTML=`
       <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
@@ -252,13 +249,14 @@ function abrirDetalle(t,anot,eq,cap){
   const ov=document.createElement("div");ov.className="overlay";
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
     <h3 class="mt">${esc(fmt(t.inicio))}</h3>
-    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · cuota por equipo ${money(cuota)} Bs.`:`Total ${money(t.total)} Bs. · cuota ${money(cuota)} Bs.`}</p>
-    <p class="mtxt">${anot.length}/${cap} anotados · ${esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · cuota por equipo ${money(cuota)} Bs.`:`Cuota por jugador ${money(cuota)} Bs.`}</p>
+    <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
+    ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <div class="mlist">${filas}</div>
     <div class="mbtns1">
       ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
-      ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar turno</button>':'<button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>'}
+      ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar con motivo</button>':""}
       <button class="mb mcancel" data-act="close">Cerrar</button>
     </div></div>`;
   document.body.appendChild(ov);
@@ -267,7 +265,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.querySelector('[data-act="close"]').onclick=close;
   const c=ov.querySelector('[data-act="cancel"]');if(c)c.onclick=()=>{close();cancelar(t.id)};
   const ed=ov.querySelector('[data-act="edit"]');if(ed)ed.onclick=()=>{close();abrirEditar(t,anot.length)};
-  const bo=ov.querySelector('[data-act="borrar"]');if(bo)bo.onclick=()=>{close();borrar(t.id)};
+
   ov.querySelectorAll("[data-quit]").forEach(x=>x.onclick=()=>{close();quitarAnotado(x.dataset.quit)});
 }
 
@@ -308,7 +306,7 @@ function abrirEditar(t,nAnot){
   document.body.appendChild(ov);
   const q=id=>ov.querySelector("#"+id);
   const upd=()=>{const tot=totalCancha(+q("ed-h").value,+q("ed-d").value);
-    q("ed-c").textContent=`Total de la cancha: ${tot} Bs. · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs.`};
+    q("ed-c").textContent=`${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs. · precio según la página de reservas`};
   q("ed-h").onchange=upd;q("ed-d").onchange=upd;upd();
   const close=()=>ov.remove();
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
@@ -363,18 +361,12 @@ function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",pelig
   });
 }
 
-async function borrar(id){
-  if(!(await dialogo({titulo:"Borrar turno",texto:"Se borra para siempre: ya no aparecerá en el historial ni en la página de turnos.",ok:"Sí, borrar",peligro:true})))return;
-  const r=await fetch(SB+"/rest/v1/turnos?id=eq."+id,{method:"DELETE",headers:{...(await H()),Prefer:"return=minimal"}});
-  if(!r.ok){msg("No se pudo borrar el turno.");return}
-  okm("Turno borrado.");load();
-}
-
 async function cancelar(id){
-  if(!(await dialogo({titulo:"Cancelar turno",texto:"Los anotados no pagan nada. ¿Seguro que quieres cancelarlo?",ok:"Sí, cancelar",peligro:true})))return;
-  const r=await fetch(SB+"/rest/v1/turnos?id=eq."+id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({estado:"cancelado_falta"})});
-  if(!r.ok){msg("No se pudo cancelar.");return}
-  okm("Turno cancelado.");load();
+  const r=await dialogo({titulo:"Cancelar turno",texto:"Los jugadores verán este motivo en la página. Los anotados no pagan nada.",campos:[{placeholder:"Motivo (ej. Lluvia, cancha en mantenimiento)",required:true,max:160}],ok:"Cancelar turno",cancel:"Volver",peligro:true});
+  if(!r)return;
+  const rr=await fetch(SB+"/rest/v1/rpc/cancelar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id,p_motivo:r[0]})});
+  if(!rr.ok){let m="No se pudo cancelar.";try{const j=await rr.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
+  okm("Turno cancelado. Los jugadores ya ven el motivo.");load();
 }
 
 $("ln").onclick=login;

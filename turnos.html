@@ -446,7 +446,7 @@ const LOGO=document.querySelector(".logo").src;
 const LOGO_TAG=`<img class="mini" alt="" src="${LOGO}">`;
 document.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
 const cuotaDe=t=>t.tipo==="equipos"?Math.ceil(Number(t.total)/15*5*2)/2:Math.ceil(Number(t.total)/15*2)/2;
-const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"]};
+const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"],cancelado_admin:["bad","Cancelado"]};
 let turnos=[],sel=null;
 
 $("mq").textContent=("ANÓTATE  •  JUEGA  •  REPITE  •  ").repeat(10);
@@ -507,6 +507,7 @@ function card(t,anot){
       <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"}<br>Total ${money(t.total)} Bs. ÷ ${equipos?"15 × 5":"15"}</p>
     </div>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
+    ${t.motivo?`<div class="reglas" style="border-color:#ff6b6b88"><b style="color:var(--tx)">Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${n}"><i style="width:${pct}%"></i></div>
     <p class="tsub prog-t">${n} de ${cap} ${equipos?"equipos":"lugares"} ocupados${enc&&!equipos?` · Encargado: <b class="enc">${esc(enc.nombre)}</b>`:""}</p>
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
