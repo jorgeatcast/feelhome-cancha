@@ -302,6 +302,7 @@ function abrirEditar(t,nAnot){
     ${eq?`<p>Número de equipos</p><select id="ed-e">${eqs}</select>`:""}
     <p>Reglas o aclaraciones (opcional)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
     <p class="sub" id="ed-c" style="margin:10px 0"></p>
+    <p id="ed-err" style="color:#ff8a8a;font-size:14px;line-height:1.4;margin:0 0 8px" hidden></p>
     <div class="mbtns1"><button class="mb mok" data-act="save">Guardar cambios</button><button class="mb mcancel" data-act="close">Cancelar</button></div>
   </div>`;
   document.body.appendChild(ov);
@@ -314,17 +315,19 @@ function abrirEditar(t,nAnot){
   ov.querySelector('[data-act="close"]').onclick=close;
   ov.querySelector('[data-act="save"]').onclick=async()=>{
     const f=q("ed-f").value,h=+q("ed-h").value,dur=+q("ed-d").value;
-    if(!f){msg("Elige la fecha.");return}
+    const err=(t)=>{const e=q("ed-err");e.textContent=t;e.hidden=false};
+    if(!f){err("Elige la fecha.");return}
     const tot=totalCancha(h,dur);
-    const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,reglas:q("ed-r").value.trim()||null,cuota_cabeza:eq?cuotaEquipo(tot):null};
-    if(eq){
-      body.max_equipos=+q("ed-e").value;
-      if(body.max_equipos<nAnot){msg(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
+    const maxE=eq?+q("ed-e").value:null;
+    if(eq&&maxE<nAnot){err(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
+    const payload={p_id:t.id,p_inicio:`${f}T${p2(h)}:00:00-04:00`,p_horas:dur,p_total:tot,p_cuota:eq?cuotaEquipo(tot):null,p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
+    const r=await fetch(SB+"/rest/v1/rpc/editar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(payload)});
+    if(!r.ok){
+      let m="No se pudo guardar el cambio.";
+      try{const j=await r.json();if(j&&j.message)m=j.message}catch(e){}
+      err(m);return;
     }
-    const r=await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
-    if(r.status===409){msg("Ya existe un turno a esa hora.");return}
-    if(!r.ok){msg("No se pudo guardar el cambio.");return}
-    close();okm("Turno actualizado.");load();
+    ov.remove();okm("Turno actualizado.");load();
   };
 }
 
