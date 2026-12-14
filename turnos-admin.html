@@ -113,6 +113,19 @@ body.show-glow .glow{opacity:1}
 @keyframes seatIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .prog i{transition:width .6s ease}
 @media(prefers-reduced-motion:reduce){.glow,.btn,.seat,.lista[open] .seat{animation:none!important}}
+
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ffffff14;border:1px solid #ffffff26;border-radius:16px;padding:6px}
+.sbtn{width:44px;height:40px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff14;color:#f4f7fb;font:700 22px/1 'DM Sans',sans-serif;cursor:pointer}
+.sbtn:disabled{opacity:.3;cursor:default}
+.slabel{font:700 16px 'DM Sans',sans-serif;text-transform:capitalize}
+.hbtn{width:100%;margin:4px 0 6px;padding:14px;border-radius:16px;border:1px solid #ffb02088;background:#ffb02014;color:#f4f7fb;font:700 17px 'DM Sans',sans-serif;cursor:pointer}
+.chipset{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.chip{min-width:56px;padding:10px 12px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff14;color:#aebcd3;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+.chip.on{background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#0d1626;border-color:transparent}
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.hcell{padding:12px 2px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff14;color:#f4f7fb;font:700 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.hcell.on{background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#0d1626;border-color:transparent}
+.hcell:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -139,17 +152,8 @@ body.show-glow .glow{opacity:1}
       <button type="button" id="tI" class="on">Individual · 15 personas</button>
       <button type="button" id="tE">Equipos</button>
     </div>
-    <p>Fecha</p>
-    <input id="fd" type="date">
-    <p>Hora de inicio</p>
-    <select id="fh"></select>
-    <p>Horas que dura</p>
-    <select id="fdur"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
+    <div id="selbox"></div>
     <p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p>
-    <div id="soloEq" class="hide">
-      <p>Número de equipos</p>
-      <select id="fequip"><option value="2">2 equipos</option><option value="3" selected>3 equipos</option><option value="4">4 equipos</option><option value="5">5 equipos</option><option value="6">6 equipos</option></select>
-    </div>
     <p>Reglas o aclaraciones (opcional, se ven en la página)</p>
     <textarea id="freglas" placeholder="Ej. Se juega a 21 puntos. Llegar 15 minutos antes."></textarea>
     <button class="btn" id="crear">Crear turno</button>
@@ -204,21 +208,93 @@ async function login(){
 }
 function show(){$("login").hidden=true;$("panel").hidden=false;load()}
 
-function llenarHoras(){
-  const s=$("fh");s.innerHTML="";
-  for(let h=8;h<=23;h++){const o=document.createElement("option");o.value=h;const hh=h%12||12;o.textContent=`${hh}:00 ${h<12?"am":"pm"}`;s.append(o)}
-  s.value=18;
+const HORA_MIN=8,HORA_MAX=23;
+const hTxt=h=>`${h%12||12}:00 ${h<12?"am":"pm"}`;
+const hoyStr=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
+const diaSuma=(f,n)=>{const [y,m,d]=f.split("-").map(Number);return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10)};
+const diaTxt=f=>{const [y,m,d]=f.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"})};
+// horas que se pueden elegir: solo desde la próxima hora completa
+function horasDisp(f){
+  const hoy=hoyStr();
+  if(f<hoy)return [];
+  const sig=new Date(Date.now()-4*3600000).getUTCHours()+1;
+  const out=[];
+  for(let h=HORA_MIN;h<=HORA_MAX;h++){if(f>hoy||h>=sig)out.push(h)}
+  return out;
+}
+let selState={f:hoyStr(),h:null,d:2,e:3};
+let SEL=null;
+function elegirHora(f,actual){
+  return new Promise(res=>{
+    const disp=horasDisp(f);
+    const ov=document.createElement("div");ov.className="overlay";
+    let grid="";
+    for(let h=HORA_MIN;h<=HORA_MAX;h++){
+      const ok=disp.includes(h);
+      grid+=`<button type="button" class="hcell${h===actual?" on":""}" data-h="${h}"${ok?"":" disabled"}>${hTxt(h)}</button>`;
+    }
+    ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
+      <h3 class="mt">Elige la hora</h3>
+      <p class="mtxt">${esc(diaTxt(f))} · Solo puedes crear listas desde la próxima hora.</p>
+      ${disp.length?`<div class="hgrid">${grid}</div>`:'<p class="mtxt" style="margin-top:12px">Ya no quedan horas para este día. Elige otro día.</p>'}
+      <div class="mbtns1"><button class="mb mcancel" type="button">Cerrar</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const close=v=>{ov.remove();res(v)};
+    ov.addEventListener("click",e=>{
+      if(e.target===ov||e.target.closest(".mcancel"))return close(null);
+      const b=e.target.closest("[data-h]");
+      if(b&&!b.disabled)close(+b.dataset.h);
+    });
+  });
+}
+// selector de fecha, hora, duración y equipos (sin ventanas del navegador)
+function crearSelector(box,init,onChange){
+  const st={f:init.fecha,h:init.hora,d:init.dur,e:init.equipos,eq:init.eq};
+  box.innerHTML=`
+    <p>Fecha</p>
+    <div class="stepper"><button type="button" class="sbtn" data-k="prev" aria-label="Día anterior">‹</button><span class="slabel"></span><button type="button" class="sbtn" data-k="next" aria-label="Día siguiente">›</button></div>
+    <p>Hora de inicio</p>
+    <button type="button" class="hbtn" data-k="hora"></button>
+    <p>Horas que dura</p>
+    <div class="chipset" data-k="dur"></div>
+    ${st.eq?'<p>Número de equipos</p><div class="chipset" data-k="eq"></div>':""}`;
+  const K=k=>box.querySelector(`[data-k="${k}"]`);
+  const fix=()=>{const d=horasDisp(st.f);if(!d.includes(st.h))st.h=d.length?d[0]:null};
+  const render=()=>{
+    box.querySelector(".slabel").textContent=diaTxt(st.f);
+    K("prev").disabled=st.f<=hoyStr();
+    const disp=horasDisp(st.f);
+    K("hora").textContent=st.h==null?(disp.length?"Elegir hora":"Sin horas este día"):hTxt(st.h);
+    K("dur").innerHTML=[1,2,3,4].map(x=>`<button type="button" class="chip${x===st.d?" on":""}" data-k="dv" data-v="${x}">${x} h</button>`).join("");
+    if(st.eq)K("eq").innerHTML=[2,3,4,5,6].map(x=>`<button type="button" class="chip${x===st.e?" on":""}" data-k="ev" data-v="${x}">${x}</button>`).join("");
+  };
+  const emit=()=>onChange&&onChange({...st});
+  box.onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    const k=b.dataset.k;
+    if(k==="prev"&&st.f>hoyStr()){st.f=diaSuma(st.f,-1);fix();render();emit()}
+    else if(k==="next"){st.f=diaSuma(st.f,1);fix();render();emit()}
+    else if(k==="hora"){const h=await elegirHora(st.f,st.h);if(h!=null){st.h=h;render();emit()}}
+    else if(k==="dv"){st.d=+b.dataset.v;render();emit()}
+    else if(k==="ev"){st.e=+b.dataset.v;render();emit()}
+  };
+  fix();render();emit();
+  return {get:()=>({...st})};
+}
+function montarSelector(){
+  SEL=crearSelector($("selbox"),{fecha:selState.f,hora:selState.h,dur:selState.d,equipos:selState.e,eq:tipo==="equipos"},v=>{selState=v;calcCuota()});
 }
 function setTipo(t){
   tipo=t;
   $("tI").classList.toggle("on",t==="individual");
   $("tE").classList.toggle("on",t==="equipos");
-  $("soloEq").classList.toggle("hide",t!=="equipos");
-  calcCuota();
+  montarSelector();
 }
 function calcCuota(){
-  const tot=totalCancha(Number($("fh").value),Number($("fdur").value));
-  const eq=tipo==="equipos";
+  const {h,d}=selState,eq=tipo==="equipos";
+  if(h==null){$("cuotaCalc").textContent="Elige una hora para ver la cuota.";return}
+  const tot=totalCancha(h,d);
   $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot))} Bs. · precio según la página de reservas`:`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
 }
 
@@ -270,34 +346,33 @@ function abrirDetalle(t,anot,eq,cap){
 }
 
 async function crear(){
-  const f=$("fd").value,h=Number($("fh").value),dur=Number($("fdur").value);
-  const tot=totalCancha(h,dur);
+  const {f,h,d,e}=selState;
   const reglas=$("freglas").value.trim()||null;
   if(!f){msg("Elige la fecha.");return}
-  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:dur,total:tot,tipo,reglas,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
-  if(tipo==="equipos")body.max_equipos=Number($("fequip").value);
+  if(h==null){msg("Elige una hora para el turno.");return}
+  const tot=totalCancha(h,d);
+  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
+  if(tipo==="equipos")body.max_equipos=e;
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
-  if(r.status===409){msg("Ya existe un turno a esa hora.");return}
-  if(!r.ok){msg("No se pudo crear el turno.");return}
-  $("freglas").value="";calcCuota();
+  if(!r.ok){
+    let m="No se pudo crear el turno.";
+    if(r.status===409)m="Ya existe un turno a esa hora.";
+    else{try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}}
+    msg(m);return;
+  }
+  $("freglas").value="";
   okm("Turno creado.");load();
 }
 
 function horaLP(iso){return new Date(new Date(iso).getTime()-4*3600000)}
 function abrirEditar(t,nAnot){
-  const eq=t.tipo==="equipos",d=horaLP(t.inicio);
-  const fd=d.toISOString().slice(0,10),hActual=d.getUTCHours();
-  let horas="";for(let h=8;h<=23;h++){horas+=`<option value="${h}"${h===hActual?" selected":""}>${h%12||12}:00 ${h<12?"am":"pm"}</option>`}
-  const durs=[1,2,3,4].map(x=>`<option value="${x}"${x===t.horas?" selected":""}>${x} hora${x>1?"s":""}</option>`).join("");
-  const eqs=[2,3,4,5,6,7,8].map(x=>`<option value="${x}"${x===t.max_equipos?" selected":""}>${x} equipos</option>`).join("");
+  const eq=t.tipo==="equipos",d0=horaLP(t.inicio);
+  const fd=d0.toISOString().slice(0,10),hActual=d0.getUTCHours();
   const ov=document.createElement("div");ov.className="overlay";
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
     <h3 class="mt">Configurar turno</h3>
     <p class="mtxt">Tipo: ${eq?"Equipos":"Individual"} (no se puede cambiar)</p>
-    <p>Fecha</p><input id="ed-f" type="date" value="${fd}">
-    <p>Hora de inicio</p><select id="ed-h">${horas}</select>
-    <p>Horas que dura</p><select id="ed-d">${durs}</select>
-    ${eq?`<p>Número de equipos</p><select id="ed-e">${eqs}</select>`:""}
+    <div id="ed-sel"></div>
     <p>Reglas o aclaraciones (opcional)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
     <p class="sub" id="ed-c" style="margin:10px 0"></p>
     <p id="ed-err" style="color:#ff8a8a;font-size:14px;line-height:1.4;margin:0 0 8px" hidden></p>
@@ -305,27 +380,31 @@ function abrirEditar(t,nAnot){
   </div>`;
   document.body.appendChild(ov);
   const q=id=>ov.querySelector("#"+id);
-  const upd=()=>{const tot=totalCancha(+q("ed-h").value,+q("ed-d").value);
-    q("ed-c").textContent=`${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs. · precio según la página de reservas`};
-  q("ed-h").onchange=upd;q("ed-d").onchange=upd;upd();
+  let cur={f:fd,h:hActual,d:t.horas,e:t.max_equipos};
+  const upd=v=>{
+    cur=v;
+    if(v.h==null){q("ed-c").textContent="Elige una hora para ver la cuota.";return}
+    const tot=totalCancha(v.h,v.d);
+    q("ed-c").textContent=`${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
+  };
+  crearSelector(q("ed-sel"),{fecha:fd,hora:hActual,dur:t.horas,equipos:t.max_equipos,eq},upd);
   const close=()=>ov.remove();
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
   ov.querySelector('[data-act="close"]').onclick=close;
   ov.querySelector('[data-act="save"]').onclick=async()=>{
-    const f=q("ed-f").value,h=+q("ed-h").value,dur=+q("ed-d").value;
     const err=(t)=>{const e=q("ed-err");e.textContent=t;e.hidden=false};
-    if(!f){err("Elige la fecha.");return}
-    const tot=totalCancha(h,dur);
-    const maxE=eq?+q("ed-e").value:null;
+    if(cur.h==null){err("Elige una hora.");return}
+    const tot=totalCancha(cur.h,cur.d);
+    const maxE=eq?cur.e:null;
     if(eq&&maxE<nAnot){err(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
-    const payload={p_id:t.id,p_inicio:`${f}T${p2(h)}:00:00-04:00`,p_horas:dur,p_total:tot,p_cuota:eq?cuotaEquipo(tot):null,p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
+    const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_total:tot,p_cuota:eq?cuotaEquipo(tot):null,p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
     const r=await fetch(SB+"/rest/v1/rpc/editar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(payload)});
     if(!r.ok){
       let m="No se pudo guardar el cambio.";
-      try{const j=await r.json();if(j&&j.message)m=j.message}catch(e){}
+      try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}
       err(m);return;
     }
-    ov.remove();okm("Turno actualizado.");load();
+    close();okm("Turno actualizado.");load();
   };
 }
 
@@ -376,9 +455,9 @@ $("out").onclick=logout;
 $("crear").onclick=crear;
 $("tI").onclick=()=>setTipo("individual");
 $("tE").onclick=()=>setTipo("equipos");
-$("fh").onchange=calcCuota;$("fdur").onchange=calcCuota;
-$("fd").value=hoyLP();
-llenarHoras();calcCuota();
+selState.f=horasDisp(hoyStr()).length?hoyStr():diaSuma(hoyStr(),1);
+selState.h=horasDisp(selState.f)[0]??null;
+montarSelector();
 if(sess)show();else $("login").hidden=false;
 </script>
 
