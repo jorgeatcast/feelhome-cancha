@@ -370,10 +370,53 @@ textarea.err{border-color:#ff6b6b}
 .lista summary::after{content:"+";color:var(--ac);font-size:20px;line-height:1}
 .lista[open] summary::after{content:"\2212"}
 .lista .seats{margin-top:4px;padding-bottom:4px}
+
+/* ===== v8: liquid glass, manchas difuminadas y movimiento al tocar ===== */
+.blob{display:none!important}
+.glow{position:fixed;z-index:0;pointer-events:none;border-radius:50%;will-change:translate;background:radial-gradient(circle,var(--c) 0%,transparent 68%);opacity:0;transition:opacity 3s ease}
+body.show-glow .glow{opacity:1}
+.glow.g1{width:560px;height:560px;left:-180px;top:-140px;--c:#2f6bffcc;animation:fl1 22s ease-in-out infinite alternate}
+.glow.g2{width:620px;height:620px;right:-260px;top:30%;--c:#29d3ffb3;animation:fl2 26s ease-in-out infinite alternate}
+.glow.g3{width:520px;height:520px;left:-120px;top:58%;--c:#ff6a3dab;animation:fl3 24s ease-in-out infinite alternate}
+.glow.g4{width:480px;height:480px;right:-140px;bottom:-120px;--c:#ffb020a6;animation:fl4 20s ease-in-out infinite alternate}
+.glow.g5{width:420px;height:420px;left:20%;top:88%;--c:#8b5cffa0;animation:fl2 28s ease-in-out infinite alternate-reverse}
+@keyframes fl1{to{translate:260px 180px}}
+@keyframes fl2{to{translate:-220px 160px}}
+@keyframes fl3{to{translate:240px -150px}}
+@keyframes fl4{to{translate:-200px -190px}}
+.gl,.card,.modalbox,.topbar{position:relative;overflow:hidden;background:linear-gradient(145deg,#0d162659 0%,#0d162635 50%,#ffffff12 100%);-webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.08);backdrop-filter:blur(18px) saturate(200%) brightness(1.08);border:1px solid #ffffff44;box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 0 #ffffff14,0 16px 40px #0007}
+.gl::before,.card::before,.modalbox::before,.topbar::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#ffffff38,transparent 42%);pointer-events:none;z-index:0}
+.card::after{content:"";position:absolute;top:-30%;left:-60%;width:40%;height:160%;background:linear-gradient(100deg,transparent,#ffffff1f,transparent);transform:skewX(-18deg);pointer-events:none;animation:sheenCard 9s ease-in-out infinite;z-index:0}
+@keyframes sheenCard{0%,60%{left:-60%}100%{left:130%}}
+.card>*,.modalbox>*{position:relative;z-index:1}
+.btn{position:relative;overflow:hidden;transition:transform .42s cubic-bezier(.3,1.5,.6,1),box-shadow .4s ease,filter .3s;animation:glowpulse 4s ease-in-out infinite}
+.btn::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(100deg,transparent,#ffffffb3,transparent);transform:translateX(-150%) skewX(-20deg);animation:shine3 4.5s cubic-bezier(.45,0,.55,1) infinite;pointer-events:none}
+@keyframes glowpulse{0%,100%{box-shadow:inset 0 1px 0 #ffffffaa,0 10px 26px #ff6a3d44}50%{box-shadow:inset 0 1px 0 #ffffffaa,0 12px 34px #ff6a3d88}}
+@keyframes shine3{0%{transform:translateX(-150%) skewX(-20deg);opacity:0}15%{opacity:1}60%{transform:translateX(330%) skewX(-20deg);opacity:1}72%,100%{transform:translateX(330%) skewX(-20deg);opacity:0}}
+.btn.ghost{animation:none}.btn.ghost::after{display:none}
+.btn:active,.quitbtn:active,.mb:active,.verbtn:active,.go-card:active{transform:scale(.93);transition-duration:.18s}
+.quitbtn,.verbtn,.mb{transition:transform .42s cubic-bezier(.3,1.5,.6,1),background .3s,box-shadow .4s;position:relative;overflow:hidden}
+.quitbtn:hover,.verbtn:hover,.mb:hover{background:#ffffff26}
+.rip{position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffffcc 0%,#ffffff00 70%);transform:scale(0);animation:rip .7s ease-out forwards;pointer-events:none;z-index:2}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+.turn{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s ease}
+.turn:active{transform:scale(.985)}
+.lista[open] .seat{animation:seatIn .5s cubic-bezier(.22,1,.36,1) both}
+.lista[open] .seat:nth-child(n+2){animation-delay:.03s}
+@keyframes seatIn{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+.seat{transition:transform .4s cubic-bezier(.3,1.5,.6,1)}
+.seat:active{transform:scale(.92)}
+.prog i{position:relative;overflow:hidden}
+.prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff77,transparent);transform:translateX(-100%);animation:progShine 2.8s ease-in-out infinite}
+@keyframes progShine{0%,40%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.glow,.btn,.btn::after,.card::after,.prog i::after,.seat,.lista[open] .seat{animation:none!important}}
+
+.sheet{background:#0d1626a6!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+.sheet input,.sheet textarea{background:#ffffff14;border:1px solid #ffffff33;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 </style>
 </head>
 <body>
-<div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div>
+<div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div><div class="glow g3" aria-hidden="true"></div><div class="glow g4" aria-hidden="true"></div><div class="glow g5" aria-hidden="true"></div>
 <div class="topbar"><img class="mini" alt="Feel Home Cancha" data-logo><span>Turnos de voleibol</span></div>
 <main>
 <header class="hero">
@@ -418,6 +461,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=d=>{const lp=new Date(new Date(d).getTime()-4*3600000);const dias=["dom","lun","mar","mié","jue","vie","sáb"],meses=["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];let h=lp.getUTCHours();const m=String(lp.getUTCMinutes()).padStart(2,"0");const ap=h<12?"am":"pm";h=h%12||12;return `${dias[lp.getUTCDay()]} ${lp.getUTCDate()} ${meses[lp.getUTCMonth()]} · ${h}:${m} ${ap}`};
 const money=n=>Number(n).toFixed(2);
 const cuotaIndiv=total=>Math.ceil(Number(total)/15*2)/2;
+document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".btn,.quitbtn,.mb,.go-card,.verbtn");if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(()=>s.remove(),700)});
+document.body.classList.add("show-glow");
 const LOGO=document.querySelector(".logo").src;
 const LOGO_TAG=`<img class="mini" alt="" src="${LOGO}">`;
 document.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
