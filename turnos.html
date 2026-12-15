@@ -308,7 +308,12 @@ body{overflow-x:clip}
 .seat{background:linear-gradient(160deg,#ffffff2e,#ffffff0a);border:1px solid #ffffff33;border-radius:14px;padding:9px 4px;min-height:58px;display:grid;justify-items:center;align-content:center;gap:2px;text-align:center;box-shadow:inset 0 1px 0 #ffffff66}
 .seat span{font:900 18px 'Big Shoulders Display',Impact,sans-serif}
 .seat small{font:500 12px 'DM Sans',sans-serif;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.seat.free{opacity:.45;border-style:dashed;box-shadow:none}
+.seat.free{opacity:.4;border-style:dashed;border-color:#ffffff40;background:transparent;box-shadow:none}
+.seat.free span{color:var(--mut)}
+.seat.free small{color:var(--mut);font-style:italic}
+.seat:not(.free){background:linear-gradient(160deg,#2f6bff3d,#2f6bff12);border-color:#2f6bffcc;box-shadow:inset 0 1px 0 #ffffff66,0 0 0 1px #2f6bff55}
+.seat:not(.free) span{color:#fff}
+.seat:not(.free) small{color:var(--tx);font-weight:600}
 .jug2{padding:8px 0;border-bottom:1px solid #ffffff14;font-size:15px}
 .pick{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid #ffffff14;font-size:16px;cursor:pointer}
 .pick:last-child{border-bottom:0}
@@ -634,7 +639,7 @@ function card(t,anot){
     seats.push(a?`<div class="seat"><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small></div>`
                  :`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);
   }
-  const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<cierre&&now<ini&&n>0;
+  const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<ini&&n>0;
   const pct=Math.round(n/cap*100);
   const ap=equipos&&t.apuesta&&Number(t.monto_apuesta)>0;
   el.innerHTML=`
@@ -658,6 +663,7 @@ function card(t,anot){
   const q=el.querySelector(".quitbtn");
   if(q)q.onclick=async e=>{
     e.stopPropagation();
+    if(new Date()>=cierre){msg("Ya no se pueden quitar anotaciones (faltan menos de 3 horas para el turno).");return}
     const r=await dialogo({titulo:"Quitar anotación",texto:"Escribe tu PIN de 4 dígitos para ver tus anotaciones.",campos:[{placeholder:"PIN de 4 dígitos",inputmode:"numeric",max:4,required:true}],ok:"Continuar"});
     if(!r)return;
     const pin=r[0];
@@ -814,17 +820,17 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
   $("sum").textContent="";
   const oculto=cel.length>3?"•••• "+cel.slice(-3):"";
   $("form").innerHTML=`
-    <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
-      <p class="tsub">${eq?"Equipo":"Jugadores anotados"}</p>
-      ${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}
-      <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
-      <p class="tsub">Celular registrado: ${esc(oculto)}</p>
-    </div>
     <div class="pinbox">
       <span class="etq">Toma captura</span>
       <p class="pinh">Captura esta pantalla con tu PIN</p>
       <div class="pin">${pin}</div>
       <p class="tsub">Lo necesitas para quitar tu anotación con el botón "Quitar una anotación". Sin el PIN no podrás quitarla. Lo puedes usar hasta 3 horas antes del turno.</p>
+    </div>
+    <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
+      <p class="tsub">${eq?"Equipo":"Jugadores anotados"}</p>
+      ${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}
+      <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
+      <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>
     <button class="btn" id="listo" style="margin-top:14px">Listo, ya tomé captura</button>`;
   $("listo").onclick=()=>$("sheet").classList.remove("on");
