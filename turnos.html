@@ -651,6 +651,7 @@ function abrirCancelado(t){
     <span class="pill bad">Cancelada</span>
     <h3 class="pasoT" style="margin-top:12px">Lo sentimos</h3>
     <p>Esta lista se canceló.</p>${t.motivo?`<p style="margin-top:8px"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</p>`:""}<p style="margin-top:8px">Disculpa las molestias.</p>
+    ${t.estado==="cancelado_externo"?`<p style="margin-top:8px">Anótate en la próxima lista, se llenan rápido.</p>`:""}
     ${nombres.length?`<p class="tsub" style="margin-top:12px">Ya estaban anotados:</p>${nombres.map(n=>`<div class="jug2">${esc(n)}</div>`).join("")}`:""}
     <button class="btn" type="button" id="okc" style="margin-top:14px">Entendido</button>
   </div>`;
