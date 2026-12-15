@@ -126,6 +126,19 @@ body.show-glow .glow{opacity:1}
 .hcell{padding:12px 2px;border-radius:12px;border:1px solid #ffffff26;background:#ffffff14;color:#f4f7fb;font:700 13px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap}
 .hcell.on{background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#0d1626;border-color:transparent}
 .hcell:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+
+/* ===== v16: desplegables con flecha ===== */
+.fold,.lista{margin-top:12px}
+.fold summary,.lista summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;color:var(--tx);font:700 14px 'DM Sans',sans-serif;transition:background .25s ease,border-color .25s ease}
+.fold summary::-webkit-details-marker,.lista summary::-webkit-details-marker{display:none}
+.fold summary,.lista summary{white-space:nowrap}
+.fold summary::after,.lista summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);transform:rotate(45deg);transition:transform .3s ease}
+.fold[open] summary::after,.lista[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.fold[open] summary,.lista[open] summary{border-color:#ffb02066;background:#ffb0200f}
+.fold summary:active,.lista summary:active{background:#ffffff18}
+.fold .cnt,.lista .cnt{font:800 12px 'DM Sans',sans-serif;color:#0d1626;background:var(--ac);border-radius:999px;padding:3px 9px;margin-left:8px}
+.fold .fbody,.lista .fbody{padding:10px 2px 2px;animation:fdIn .35s ease both}
+@keyframes fdIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -363,7 +376,7 @@ function abrirDetalle(t,anot,eq,cap){
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
-    <div class="mlist">${filas}</div>
+    <details class="fold"><summary>Anotados<span class="cnt">${anot.length}/${cap}</span></summary><div class="fbody"><div class="mlist">${filas}</div></div></details>
     <div class="mbtns1">
       ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
       ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar con motivo</button>':""}

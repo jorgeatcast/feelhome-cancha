@@ -372,8 +372,7 @@ textarea.err{border-color:#ff6b6b}
 .lista{margin-top:10px;border-top:1px solid #ffffff14}
 .lista summary{cursor:pointer;list-style:none;color:var(--tx);font:700 14px 'DM Sans',sans-serif;padding:12px 0;display:flex;justify-content:space-between;align-items:center}
 .lista summary::-webkit-details-marker{display:none}
-.lista summary::after{content:"+";color:var(--ac);font-size:20px;line-height:1}
-.lista[open] summary::after{content:"\2212"}
+
 .lista .seats{margin-top:4px;padding-bottom:4px}
 
 
@@ -467,6 +466,19 @@ body.show-glow .glow{opacity:1}
 .pcell.on span{color:var(--ac)}
 .pcell:disabled{opacity:.4;cursor:default}
 .jlist{display:grid;gap:6px;margin-top:10px}
+
+/* ===== v16: desplegables con flecha ===== */
+.fold,.lista{margin-top:12px}
+.fold summary,.lista summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;color:var(--tx);font:700 14px 'DM Sans',sans-serif;transition:background .25s ease,border-color .25s ease}
+.fold summary::-webkit-details-marker,.lista summary::-webkit-details-marker{display:none}
+.fold summary,.lista summary{white-space:nowrap}
+.fold summary::after,.lista summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--ac);border-bottom:2px solid var(--ac);transform:rotate(45deg);transition:transform .3s ease}
+.fold[open] summary::after,.lista[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.fold[open] summary,.lista[open] summary{border-color:#ffb02066;background:#ffb0200f}
+.fold summary:active,.lista summary:active{background:#ffffff18}
+.fold .cnt,.lista .cnt{font:800 12px 'DM Sans',sans-serif;color:#0d1626;background:var(--ac);border-radius:999px;padding:3px 9px;margin-left:8px}
+.fold .fbody,.lista .fbody{padding:10px 2px 2px;animation:fdIn .35s ease both}
+@keyframes fdIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -667,7 +679,7 @@ function card(t,anot){
     </div>
     ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
-    <details class="lista"><summary>Ver quién está anotado</summary><div class="seats">${seats.join("")}</div></details>
+    <details class="lista"><summary>Ver quién está anotado<span class="cnt">${n}/${cap}</span></summary><div class="fbody"><div class="seats">${seats.join("")}</div></div></details>
     ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}`;
   const gb=el.querySelector(".go-card");
   if(gb)gb.onclick=()=>{sel=t.id;document.querySelectorAll(".overlay").forEach(o=>o.remove());$("go").onclick()};
@@ -847,7 +859,7 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
       <p class="tsub">Lo necesitas para quitar tu anotación con el botón "Quitar una anotación". Sin el PIN no podrás quitarla. Lo puedes usar hasta 3 horas antes del turno.</p>
     </div>
     <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
-      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"} (${jugadores.length})</summary><div class="jlist">${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}</div></details>
+      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"}<span class="cnt">${jugadores.length}</span></summary><div class="fbody"><div class="jlist">${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}</div></div></details>
       <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
       <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>
