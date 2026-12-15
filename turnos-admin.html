@@ -194,7 +194,7 @@ body.show-glow .glow{opacity:1}
   <div class="box">
     <p>Tipo de turno</p>
     <div class="tipo">
-      <button type="button" id="tI" class="on">Individual · 15 personas</button>
+      <button type="button" id="tI" class="on">Individual</button>
       <button type="button" id="tE">Equipos</button>
     </div>
     <div id="selbox"></div>
@@ -223,9 +223,10 @@ const p2=n=>String(n).padStart(2,"0");
 const money=n=>Number(n).toFixed(2);
 const rate=h=>h>=18?50:30;
 const totalCancha=(h0,dur)=>{let t=0;for(let h=h0;h<h0+dur;h++)t+=rate(h);return t};
-const cuotaIndiv=total=>Math.round(Number(total)/15);
-const cuotaEquipo=total=>Math.round(Number(total)/15*5);
-const cuotaDeTurno=t=>t.tipo==="equipos"?cuotaEquipo(t.total):cuotaIndiv(t.total);
+// Cuota: total de la cancha dividido entre jugadores o equipos, redondeado hacia arriba (Bs. enteros)
+const cuotaIndiv=(total,jug)=>Math.ceil(Number(total)/(jug||15));
+const cuotaEquipo=(total,eqs)=>Math.ceil(Number(total)/(eqs||3));
+const cuotaDeTurno=t=>t.tipo==="equipos"?cuotaEquipo(t.total,t.max_equipos):cuotaIndiv(t.total,t.max_jugadores||15);
 const hoyLP=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 let sess=JSON.parse(localStorage.getItem(KEY)||"null");
 let tipo="individual";
@@ -284,7 +285,7 @@ async function cargarOcupacion(){
     if(rb.ok)for(const x of await rb.json()){OCUP.push({f:x.fecha,h0:x.hora,h1:x.hora+1,id:null})}
   }catch(e){}
 }
-let selState={f:hoyStr(),h:null,d:2,e:3};
+let selState={f:hoyStr(),h:null,d:2,e:3,j:15};
 let SEL=null;
 function elegirHora(f,actual,excl){
   return new Promise(res=>{
@@ -312,7 +313,7 @@ function elegirHora(f,actual,excl){
 }
 // selector de fecha, hora, duración y equipos (sin ventanas del navegador)
 function crearSelector(box,init,onChange){
-  const st={f:init.fecha,h:init.hora,d:init.dur,e:init.equipos,eq:init.eq,x:init.excl};
+  const st={f:init.fecha,h:init.hora,d:init.dur,e:init.equipos,j:init.jug||15,eq:init.eq,x:init.excl};
   box.innerHTML=`
     <p>Fecha</p>
     <div class="stepper"><button type="button" class="sbtn" data-k="prev" aria-label="Día anterior">‹</button><span class="slabel"></span><button type="button" class="sbtn" data-k="next" aria-label="Día siguiente">›</button></div>
@@ -320,7 +321,7 @@ function crearSelector(box,init,onChange){
     <button type="button" class="hbtn" data-k="hora"></button>
     <p>Horas que dura</p>
     <div class="chipset" data-k="dur"></div>
-    ${st.eq?'<p>Número de equipos</p><div class="chipset" data-k="eq"></div>':""}`;
+    ${st.eq?'<p>Número de equipos</p><div class="chipset" data-k="eq"></div>':'<p>Número de jugadores</p><div class="chipset" data-k="jg"></div>'}`;
   const K=k=>box.querySelector(`[data-k="${k}"]`);
   const fix=()=>{const d=horasDisp(st.f,st.x);if(!d.includes(st.h))st.h=d.length?d[0]:null};
   const render=()=>{
@@ -332,6 +333,7 @@ function crearSelector(box,init,onChange){
     if(lib>0&&st.d>lib)st.d=lib;
     K("dur").innerHTML=[1,2,3,4].map(x=>`<button type="button" class="chip${x===st.d?" on":""}" data-k="dv" data-v="${x}"${x>lib?" disabled":""}>${x} h</button>`).join("");
     if(st.eq)K("eq").innerHTML=[2,3,4,5,6].map(x=>`<button type="button" class="chip${x===st.e?" on":""}" data-k="ev" data-v="${x}">${x}</button>`).join("");
+    else K("jg").innerHTML=[10,15,20].map(x=>`<button type="button" class="chip${x===st.j?" on":""}" data-k="jv" data-v="${x}">${x}</button>`).join("");
   };
   const emit=()=>onChange&&onChange({...st});
   box.onclick=async e=>{
@@ -342,6 +344,7 @@ function crearSelector(box,init,onChange){
     else if(k==="hora"){const h=await elegirHora(st.f,st.h,st.x);if(h!=null){st.h=h;render();emit()}}
     else if(k==="dv"){st.d=+b.dataset.v;render();emit()}
     else if(k==="ev"){st.e=+b.dataset.v;render();emit()}
+    else if(k==="jv"){st.j=+b.dataset.v;render();emit()}
   };
   fix();render();emit();
   return {get:()=>({...st})};
@@ -349,17 +352,17 @@ function crearSelector(box,init,onChange){
 let apuestaF=false;
 const apuestaHTML=v=>`<div class="chipset"><button type="button" class="chip${!v?" on":""}" data-ap="0">Sin apuesta</button><button type="button" class="chip${v?" on":""}" data-ap="1">Con apuesta</button></div>`;
 let montoF=null;
-const montoHTML=(id,v)=>`<p>Monto de apuesta por equipo (Bs.)</p><input id="${id}" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej. 20" value="${v??""}">`;
+const montoHTML=(id,v,quien="equipo")=>`<p>Monto de apuesta por ${quien} (Bs.)</p><input id="${id}" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej. 20" value="${v??""}">`;
 function renderApuestaF(){
   const box=$("apbox");
-  if(tipo!=="equipos"){box.classList.add("hide");box.innerHTML="";return}
+  const quien=tipo==="equipos"?"equipo":"jugador";
   box.classList.remove("hide");
-  box.innerHTML=`<p>Apuesta del equipo</p>${apuestaHTML(apuestaF)}${apuestaF?montoHTML("fmonto",montoF):""}`;
+  box.innerHTML=`<p>Apuesta ${tipo==="equipos"?"del equipo":"por jugador"}</p>${apuestaHTML(apuestaF)}${apuestaF?montoHTML("fmonto",montoF,quien):""}`;
 }
 $("apbox").oninput=e=>{if(e.target.id==="fmonto")montoF=parseInt(e.target.value,10)||null};
 $("apbox").onclick=e=>{const b=e.target.closest("[data-ap]");if(!b)return;apuestaF=b.dataset.ap==="1";renderApuestaF()};
 function montarSelector(){
-  SEL=crearSelector($("selbox"),{fecha:selState.f,hora:selState.h,dur:selState.d,equipos:selState.e,eq:tipo==="equipos"},v=>{selState=v;calcCuota()});
+  SEL=crearSelector($("selbox"),{fecha:selState.f,hora:selState.h,dur:selState.d,equipos:selState.e,jug:selState.j,eq:tipo==="equipos"},v=>{selState=v;calcCuota()});
 }
 function setTipo(t){
   tipo=t;
@@ -369,10 +372,10 @@ function setTipo(t){
   montarSelector();
 }
 function calcCuota(){
-  const {h,d}=selState,eq=tipo==="equipos";
+  const {h,d,e,j}=selState,eq=tipo==="equipos";
   if(h==null){$("cuotaCalc").textContent="Elige una hora para ver la cuota.";return}
   const tot=totalCancha(h,d);
-  $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot))} Bs. · precio según la página de reservas`:`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
+  $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot,e))} Bs.`:`Cuota por jugador: ${money(cuotaIndiv(tot,j))} Bs. (${j} jugadores)`;
 }
 
 function periodoDe(t){const h=horaLP(t.inicio).getUTCHours();return h<12?"Mañana":h<18?"Tarde":"Noche"}
@@ -404,7 +407,7 @@ async function load(){
     for(const t of g.items){
       if(varios){const p=periodoDe(t);if(p!==cur){cur=p;const h4=document.createElement("h4");h4.className="periodo";h4.textContent=p;list.append(h4)}}
       const anot=ANOTM[t.id];
-      const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,n=anot.length;
+      const eq=t.tipo==="equipos",cap=eq?t.max_equipos:(t.max_jugadores||15),n=anot.length;
       const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":(t.estado==="cancelado_admin"?"Cancelado por admin":"Cancelado · falta"));
       const div=document.createElement("div");div.className="card compact";
       div.innerHTML=`
@@ -425,7 +428,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true" style="position:relative">
     ${abierto?'<button class="ed-top" data-act="edit" type="button">Editar</button>':""}
     <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
-    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · cuota por equipo ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por equipo`:"sin apuesta"}`:`Cuota por jugador ${money(cuota)} Bs.`}</p>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
@@ -447,13 +450,13 @@ function abrirDetalle(t,anot,eq,cap){
 }
 
 async function crear(){
-  const {f,h,d,e}=selState;
+  const {f,h,d,e,j}=selState;
   const reglas=$("freglas").value.trim()||null;
   if(!f){msg("Elige la fecha.");return}
   if(h==null){msg("Elige una hora para el turno.");return}
-  if(tipo==="equipos"&&apuestaF&&!(montoF>0)){msg("Escribe el monto de apuesta por equipo.");return}
+  if(apuestaF&&!(montoF>0)){msg(tipo==="equipos"?"Escribe el monto de apuesta por equipo.":"Escribe el monto de apuesta por jugador.");return}
   const tot=totalCancha(h,d);
-  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,apuesta:tipo==="equipos"?apuestaF:false,monto_apuesta:(tipo==="equipos"&&apuestaF)?montoF:null,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot):null};
+  const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,apuesta:apuestaF,monto_apuesta:apuestaF?montoF:null,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot,e):cuotaIndiv(tot,j),max_jugadores:tipo==="equipos"?15:j};
   if(tipo==="equipos")body.max_equipos=e;
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
   if(!r.ok){
@@ -475,7 +478,7 @@ function abrirEditar(t,nAnot){
     <h3 class="mt">Configurar turno</h3>
     <p class="mtxt">Tipo: ${eq?"Equipos":"Individual"} (no se puede cambiar)</p>
     <div id="ed-sel"></div>
-    ${eq?'<p>Apuesta del equipo</p><div id="ed-ap"></div>':""}
+    <p>Apuesta ${eq?"del equipo":"por jugador"}</p><div id="ed-ap"></div>
     <p>Observaciones o aclaraciones (opcional, se ven en la página)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
     <p class="sub" id="ed-c" style="margin:10px 0"></p>
     <p id="ed-err" style="color:#ff8a8a;font-size:14px;line-height:1.4;margin:0 0 8px" hidden></p>
@@ -483,21 +486,20 @@ function abrirEditar(t,nAnot){
   </div>`;
   document.body.appendChild(ov);
   const q=id=>ov.querySelector("#"+id);
-  let cur={f:fd,h:hActual,d:t.horas,e:t.max_equipos};
+  let cur={f:fd,h:hActual,d:t.horas,e:t.max_equipos,j:t.max_jugadores||15};
   const upd=v=>{
     cur=v;
     if(v.h==null){q("ed-c").textContent="Elige una hora para ver la cuota.";return}
     const tot=totalCancha(v.h,v.d);
-    q("ed-c").textContent=`${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot):cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
+    q("ed-c").textContent=`${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(eq?cuotaEquipo(tot,v.e):cuotaIndiv(tot,v.j))} Bs.`;
   };
   let apE=!!t.apuesta,monE=t.monto_apuesta??null;
-  const pintarAp=()=>{if(eq)q("ed-ap").innerHTML=apuestaHTML(apE)+(apE?montoHTML("ed-monto",monE):"")};
-  if(eq){
-    pintarAp();
-    q("ed-ap").onclick=e=>{const b=e.target.closest("[data-ap]");if(!b)return;apE=b.dataset.ap==="1";pintarAp()};
-    q("ed-ap").oninput=e=>{if(e.target.id==="ed-monto")monE=parseInt(e.target.value,10)||null};
-  }
-  crearSelector(q("ed-sel"),{fecha:fd,hora:hActual,dur:t.horas,equipos:t.max_equipos,eq,excl:t.id},upd);
+  const quien=eq?"equipo":"jugador";
+  const pintarAp=()=>{q("ed-ap").innerHTML=apuestaHTML(apE)+(apE?montoHTML("ed-monto",monE,quien):"")};
+  pintarAp();
+  q("ed-ap").onclick=e=>{const b=e.target.closest("[data-ap]");if(!b)return;apE=b.dataset.ap==="1";pintarAp()};
+  q("ed-ap").oninput=e=>{if(e.target.id==="ed-monto")monE=parseInt(e.target.value,10)||null};
+  crearSelector(q("ed-sel"),{fecha:fd,hora:hActual,dur:t.horas,equipos:t.max_equipos,jug:t.max_jugadores||15,eq,excl:t.id},upd);
   const close=()=>ov.remove();
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
   ov.querySelector('[data-act="close"]').onclick=close;
@@ -507,15 +509,17 @@ function abrirEditar(t,nAnot){
     const tot=totalCancha(cur.h,cur.d);
     const maxE=eq?cur.e:null;
     if(eq&&maxE<nAnot){err(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
-    if(eq&&apE&&!(monE>0)){err("Escribe el monto de apuesta por equipo.");return}
-    const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_total:tot,p_cuota:eq?cuotaEquipo(tot):null,p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
+    if(!eq&&cur.j<nAnot){err(`Ya hay ${nAnot} jugadores anotados; el número no puede ser menor.`);return}
+    if(apE&&!(monE>0)){err(`Escribe el monto de apuesta por ${quien}.`);return}
+    const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_total:tot,p_cuota:eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j),p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
     const r=await fetch(SB+"/rest/v1/rpc/editar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(payload)});
     if(!r.ok){
       let m="No se pudo guardar el cambio.";
       try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}
       err(m);return;
     }
-    if(eq)await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null})});
+    const extra=eq?{}:{max_jugadores:cur.j};
+    await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null,...extra})});
     close();okm("Turno actualizado.");load();
   };
 }

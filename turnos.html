@@ -554,13 +554,14 @@ const LP="America/La_Paz";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=d=>{const lp=new Date(new Date(d).getTime()-4*3600000);const dias=["dom","lun","mar","mié","jue","vie","sáb"],meses=["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];const h=String(lp.getUTCHours()).padStart(2,"0");const m=String(lp.getUTCMinutes()).padStart(2,"0");return `${dias[lp.getUTCDay()]} ${lp.getUTCDate()} ${meses[lp.getUTCMonth()]} · ${h}:${m}`};
 const money=n=>Number(n).toFixed(2);
-const cuotaIndiv=total=>Math.round(Number(total)/15);
+const cuotaIndiv=(total,jug)=>Math.ceil(Number(total)/(jug||15));
+const capDe=t=>t.tipo==="equipos"?t.max_equipos:(t.max_jugadores||15);
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".btn,.quitbtn,.mb,.go-card,.verbtn");if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(()=>s.remove(),700)});
 document.body.classList.add("show-glow");
 const LOGO=document.querySelector(".logo").src;
 const LOGO_TAG=`<img class="mini" alt="" src="${LOGO}">`;
 document.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
-const cuotaDe=t=>t.tipo==="equipos"?Math.round(Number(t.total)/15*5):Math.round(Number(t.total)/15);
+const cuotaDe=t=>t.tipo==="equipos"?Math.ceil(Number(t.total)/(t.max_equipos||3)):Math.ceil(Number(t.total)/(t.max_jugadores||15));
 const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"],cancelado_admin:["bad","Cancelado"]};
 let turnos=[],sel=null;
 
@@ -575,7 +576,7 @@ async function rpc(fn,body){
 }
 function estadoDe(t,n){
   const now=new Date(),ini=new Date(t.inicio),fin=new Date(ini.getTime()+t.horas*3600000);
-  const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,meta=eq?t.max_equipos:10;
+  const eq=t.tipo==="equipos",cap=capDe(t),meta=eq?t.max_equipos:10;
   if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false,corto:"Cancelado"};
   if(t.bloqueado){
     if(now>=fin)return{k:"bad",txt:"Terminado",open:false,corto:"Terminado"};
@@ -614,11 +615,11 @@ function filaHTML(t){
       <span class="f3">Toca para ver más</span>
     </button>`;
   }
-  const n=(ANOT[t.id]||[]).length,cap=eq?t.max_equipos:15,st=estadoDe(t,n);
-  const apu=eq&&t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs.</span>`:"";
+  const n=(ANOT[t.id]||[]).length,cap=capDe(t),st=estadoDe(t,n);
+  const apu=t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs. ${eq?"por equipo":"por jugador"}</span>`:"";
   return `<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
     <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
-    <span class="f2"><span>${money(cuotaDe(t))} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
+    <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
     <span class="f3">Más detalles ›</span>
   </button>`;
 }
@@ -693,7 +694,7 @@ function diaCorto(x){
 }
 function card(t,anot){
   const n=anot.length,st=estadoDe(t,n),ini=new Date(t.inicio),cierre=new Date(ini.getTime()-3*3600000),now=new Date();
-  const cuota=cuotaDe(t),enc=n?anot[n-1]:null,equipos=t.tipo==="equipos",cap=equipos?t.max_equipos:15;
+  const cuota=cuotaDe(t),enc=n?anot[n-1]:null,equipos=t.tipo==="equipos",cap=capDe(t);
   const el=document.createElement("div");
   el.className="turn card gl rv"+(sel===t.id?" on":"");
   const seats=[];
@@ -705,7 +706,7 @@ function card(t,anot){
   }
   const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<ini&&n>0;
   const pct=Math.round(n/cap*100);
-  const ap=equipos&&t.apuesta&&Number(t.monto_apuesta)>0;
+  const ap=t.apuesta&&Number(t.monto_apuesta)>0;
   el.innerHTML=`
     <div class="dtop">
       <span class="etq${equipos?"":" ind"}">${equipos?"Lista por equipos":"Lista individual"}</span>
@@ -716,7 +717,7 @@ function card(t,anot){
     <div class="dgrid">
       <div class="dbox"><small>${equipos?"Equipos anotados":"Jugadores anotados"}</small><b>${n} de ${cap}</b></div>
       <div class="dbox"><small>${equipos?"Cuota por equipo":"Cuota por jugador"}</small><b>${cuota} Bs.</b></div>
-      ${ap?`<div class="dbox wide"><small>Apuesta por equipo</small><b>${Number(t.monto_apuesta)} Bs.</b></div>`:""}
+      ${ap?`<div class="dbox wide"><small>Apuesta ${equipos?"por equipo":"por jugador"}</small><b>${Number(t.monto_apuesta)} Bs.</b></div>`:""}
     </div>
     ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
