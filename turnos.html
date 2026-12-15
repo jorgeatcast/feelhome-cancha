@@ -405,6 +405,32 @@ body.show-glow .glow{opacity:1}
 .detbox .card{margin-top:0}
 .card .lbl{display:inline;font:700 14px 'DM Sans',sans-serif;text-transform:none;color:var(--tx);line-height:inherit}
 @media(max-width:380px){.fila{grid-template-columns:1fr 1fr}.fila .mas{grid-column:1/-1}}
+
+/* ===== v12: filas con texto completo, equipos destacados, PIN para captura ===== */
+.fila{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:left}
+.fila .f1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.fila .f1 b{display:inline;font:800 17px 'DM Sans',sans-serif;white-space:nowrap;color:var(--tx)}
+.fila .f2{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 13px 'DM Sans',sans-serif;color:var(--mut)}
+.fila .f2 span{white-space:nowrap}
+.fila .f3{align-self:flex-end;color:var(--ac);font:700 13px 'DM Sans',sans-serif;white-space:nowrap}
+.pill{padding:4px 11px;border-radius:99px;font:700 12px 'DM Sans',sans-serif;white-space:nowrap;border:1px solid #ffffff33;background:#ffffff14;color:var(--tx)}
+.pill.ok{color:#7fe3b0;border-color:#7fe3b066}
+.pill.warn{color:var(--ac);border-color:#ffb02077}
+.pill.bad{color:#ff9a9a;border-color:#ff8a8a66}
+.etq{display:inline-block;background:linear-gradient(135deg,#ffb020,#ff6a3d);color:#0d1626;border-radius:8px;padding:3px 9px;font:900 11px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.fila.eqp{border:1.5px solid #ffb020;background:linear-gradient(135deg,#ffb02029,#ff6a3d12);box-shadow:0 10px 28px #ffb02024}
+.eqcard{border:1.5px solid #ffb020!important;box-shadow:0 10px 28px #ffb02030!important}
+.banner-eq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font:600 13px 'DM Sans',sans-serif;color:var(--tx)}
+.banner-eq span:last-child{white-space:nowrap}
+.aviso{background:#ffb02014;border:1px solid #ffb02055;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45;margin:10px 0 14px}
+.aviso p{margin:0}
+.pasoT{font:900 24px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 10px}
+.pinbox{position:relative;border-radius:24px;padding:20px 16px;text-align:center;border:2px dashed #ffb020;background:linear-gradient(135deg,#ffb02022,#ff6a3d12);animation:pinGlow 2.2s ease-in-out infinite}
+@keyframes pinGlow{0%,100%{box-shadow:0 0 0 0 #ffb02066}50%{box-shadow:0 0 0 12px #ffb02000}}
+.pinbox .pinh{font:800 15px 'DM Sans',sans-serif;color:var(--ac);margin:10px 0 0}
+.pinbox .pin{font:900 64px/1.05 'Big Shoulders Display',Impact,sans-serif;letter-spacing:12px;color:var(--tx);margin:10px 0;text-shadow:0 0 18px #ffb02088}
+#sum{text-wrap:balance}
+.dia,.pasoT{text-wrap:balance}
 </style>
 </head>
 <body>
@@ -452,13 +478,13 @@ const LP="America/La_Paz";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=d=>{const lp=new Date(new Date(d).getTime()-4*3600000);const dias=["dom","lun","mar","mié","jue","vie","sáb"],meses=["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];let h=lp.getUTCHours();const m=String(lp.getUTCMinutes()).padStart(2,"0");const ap=h<12?"am":"pm";h=h%12||12;return `${dias[lp.getUTCDay()]} ${lp.getUTCDate()} ${meses[lp.getUTCMonth()]} · ${h}:${m} ${ap}`};
 const money=n=>Number(n).toFixed(2);
-const cuotaIndiv=total=>Math.ceil(Number(total)/15*2)/2;
+const cuotaIndiv=total=>Math.round(Number(total)/15);
 document.addEventListener("pointerdown",e=>{const b=e.target.closest&&e.target.closest(".btn,.quitbtn,.mb,.go-card,.verbtn");if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";b.appendChild(s);setTimeout(()=>s.remove(),700)});
 document.body.classList.add("show-glow");
 const LOGO=document.querySelector(".logo").src;
 const LOGO_TAG=`<img class="mini" alt="" src="${LOGO}">`;
 document.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
-const cuotaDe=t=>t.tipo==="equipos"?Math.ceil(Number(t.total)/15*5*2)/2:Math.ceil(Number(t.total)/15*2)/2;
+const cuotaDe=t=>t.tipo==="equipos"?Math.round(Number(t.total)/15*5):Math.round(Number(t.total)/15);
 const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"],cancelado_admin:["bad","Cancelado"]};
 let turnos=[],sel=null;
 
@@ -509,11 +535,11 @@ function renderResumen(){
     const dia=diaLargo(t.inicio);
     if(dia!==last){html+=`<h3 class="dia">${esc(dia)}</h3>`;last=dia}
     const n=(ANOT[t.id]||[]).length,eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,st=estadoDe(t,n);
-    html+=`<button class="fila gl" type="button" data-id="${t.id}">
-      <span class="fa"><b>${rango(t)}</b><small>${t.horas} h · ${eq?(t.apuesta?"Equipos · con apuesta":"Equipos · sin apuesta"):"Individual"}</small></span>
-      <span class="fb"><b>${money(cuotaDe(t))} Bs.</b><small>${eq?"por equipo":"por jugador"}</small></span>
-      <span class="fc"><b>${n}/${cap}</b><small>${st.corto}</small></span>
-      <span class="mas">Más detalles ›</span>
+    const apu=eq&&t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs.</span>`:"";
+    html+=`<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
+      <span class="f1"><b>${rango(t)}</b>${eq?'<span class="etq">Equipos</span>':""}<span class="pill ${st.k}">${st.corto}</span></span>
+      <span class="f2"><span>${money(cuotaDe(t))} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
+      <span class="f3">Más detalles ›</span>
     </button>`;
   }
   return html;
@@ -525,6 +551,7 @@ function abrirDetalle(id){
   document.body.appendChild(ov);
   const el=card(t,ANOT[id]||[]);
   el.classList.remove("rv");
+  if(t.tipo==="equipos")el.classList.add("eqcard");
   ov.querySelector(".dwrap").append(el);
   const close=()=>ov.remove();
   ov.querySelector(".cerrar-det").onclick=close;
@@ -558,7 +585,8 @@ function card(t,anot){
   const pct=Math.round(n/cap*100);
   el.innerHTML=`
     <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
-    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos}) · ${t.apuesta?"con apuesta":"sin apuesta"}`:"Individual (15 lugares)"}</p>
+    ${equipos?`<div class="banner-eq"><span class="etq">Lista por equipos</span><span>5 jugadores por equipo${t.apuesta?` · Apuesta ${money(t.monto_apuesta||0)} Bs. por equipo`:" · Sin apuesta"}</span></div>`:""}
+    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos})`:"Individual (15 lugares)"}</p>
     <div class="cuota">
       <div class="big">${money(cuota)}<span class="bs">Bs.</span></div>
       <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"}<br>Total ${money(t.total)} Bs. ÷ ${equipos?"15 × 5":"15"}</p>
@@ -652,49 +680,63 @@ function filaJugador(i){
   </div>`;
 }
 
+let DRAFT=null;
 $("go").onclick=()=>{
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
   const eq=t.tipo==="equipos";
-  $("sum").textContent=`${fmt(t.inicio)}. ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.`;
+  const d=DRAFT&&DRAFT.id===t.id?DRAFT:{eq:"",jugs:[""]};
+  $("sum").innerHTML=`${esc(fmt(t.inicio))}<br><span class="tsub">${eq?"Lista por equipos":"Lista individual"} · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.</span>`;
   $("form").innerHTML=`
-    <p class="tsub">Datos de quien anota</p>
-    <input id="fn" placeholder="Nombre" autocomplete="given-name">
-    <input id="fa" placeholder="Apellido" autocomplete="family-name">
-    <input id="ph" placeholder="Número de celular (el del grupo)" inputmode="tel" autocomplete="tel">
-    <p class="tsub" style="font-size:12px;margin:-4px 0 10px">Estos datos no se muestran en la página. Si quien anota no cumple las normas, la sanción es para quien anotó.</p>
+    <p class="tsub">Paso 1 de 2</p>
     ${eq?`
       <p class="tsub">Nombre de tu equipo</p>
-      <input id="eq" placeholder="Nombre del equipo">
+      <input id="eq" placeholder="Nombre del equipo" autocomplete="off" value="${esc(d.eq)}">
     `:`
-      <p class="tsub" style="margin-top:8px">Jugadores. Escribe su nombre o apodo, así se verá en la página.</p>
-      <div id="jugs"><input class="jap" placeholder="Nombre o apodo"></div>
+      <p class="tsub">Nombres o apodos de los jugadores, tal como se verán en la página</p>
+      <div id="jugs">${d.jugs.map(j=>`<input class="jap" placeholder="Nombre o apodo" autocomplete="off" value="${esc(j)}">`).join("")}</div>
       <button class="quitbtn" id="addj" type="button" style="margin:8px 0 12px">+ Agregar jugador</button>
     `}
-    ${t.reglas?`<div class="reglas" style="margin-top:6px">${esc(t.reglas)}</div>`:""}
-    <button class="btn" id="rs" style="margin-top:14px">Anotar</button>
+    ${t.reglas?`<div class="reglas" style="margin-top:6px"><b class="lbl">Observaciones:</b> ${esc(t.reglas)}</div>`:""}
+    <button class="btn" id="rs" style="margin-top:14px">Continuar</button>
     <p style="margin-top:14px;font-size:14px">Pagas en la cancha, al terminar de jugar.</p>`;
-  if(!eq)$("addj").onclick=()=>{$("jugs").insertAdjacentHTML("beforeend",'<input class="jap" placeholder="Nombre o apodo">')};
-  $("rs").onclick=()=>enviar(t,eq);
+  if(!eq)$("addj").onclick=()=>{$("jugs").insertAdjacentHTML("beforeend",'<input class="jap" placeholder="Nombre o apodo" autocomplete="off">')};
+  $("rs").onclick=()=>paso2(t,eq);
   $("sheet").classList.add("on");$("bar").classList.remove("on");
 };
-$("back").onclick=()=>{$("sheet").classList.remove("on");upd()};
-
-async function enviar(t,eq){
-  const nom=$("fn").value.trim().replace(/\s+/g," "),ape=$("fa").value.trim().replace(/\s+/g," "),cel=$("ph").value.replace(/[^\d+]/g,"");
-  if(!nom||!ape){msg("Escribe tu nombre y apellido.");return}
-  if(cel.length<7){msg("Escribe tu número de celular.");return}
+function paso2(t,eq){
   let jugadores;
   if(eq){
-    const e=$("eq").value.trim();
+    const e=$("eq").value.trim().replace(/\s+/g," ");
     if(!e){msg("Escribe el nombre de tu equipo.");return}
     jugadores=[e];
+    DRAFT={id:t.id,eq:e,jugs:[""]};
   }else{
     jugadores=[...document.querySelectorAll(".jap")].map(i=>i.value.trim().replace(/\s+/g," ")).filter(Boolean);
     if(!jugadores.length){msg("Escribe al menos un jugador.");return}
+    DRAFT={id:t.id,eq:"",jugs:[...document.querySelectorAll(".jap")].map(i=>i.value)};
   }
-  const btn=$("rs");btn.disabled=true;btn.textContent="Anotando...";
-  const anotador=nom+" "+ape;
+  $("form").innerHTML=`
+    <p class="tsub">Paso 2 de 2 · Último paso</p>
+    <h3 class="pasoT">Tu número de celular</h3>
+    <input id="ph" placeholder="Número de celular de quien anota" inputmode="tel" autocomplete="tel">
+    <div class="aviso">
+      <p><b class="lbl">Este número no se muestra a nadie.</b> Solo lo usamos si alguien de los anotados no viene, para sancionar a ese número.</p>
+      <p style="margin-top:8px"><b class="lbl">Importante:</b> si no es el número que tienes en el grupo de WhatsApp, tus anotaciones se borrarán.</p>
+    </div>
+    <button class="btn" id="cf">Confirmar anotación</button>
+    <button class="quitbtn" id="atras2" type="button" style="margin-top:10px">Volver</button>`;
+  $("cf").onclick=()=>enviar(t,eq,jugadores);
+  $("atras2").onclick=()=>$("go").onclick();
+}
+
+$("back").onclick=()=>{$("sheet").classList.remove("on");upd()};
+
+async function enviar(t,eq,jugadores){
+  const cel=$("ph").value.replace(/[^\d+]/g,"");
+  if(cel.length<7){msg("Escribe el número de celular de quien anota.");return}
+  const btn=$("cf");btn.disabled=true;btn.textContent="Anotando...";
+  const anotador=jugadores[0];
   let pin="",ok=false,err=null;
   for(let i=0;i<5&&!ok;i++){
     pin=String(Math.floor(1000+Math.random()*9000));
@@ -706,32 +748,31 @@ async function enviar(t,eq){
       err=e;break;
     }
   }
-  btn.disabled=false;btn.textContent="Anotar";
+  btn.disabled=false;btn.textContent="Confirmar anotación";
   if(err){msg(err.message);return}
   if(!ok){msg("No se pudo generar tu PIN. Intenta de nuevo.");return}
+  DRAFT=null;
   mostrarResumen(t,eq,anotador,cel,jugadores,pin);
   sel=null;load();
 }
 
 function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
   $("sum").textContent="";
+  const oculto=cel.length>3?"•••• "+cel.slice(-3):"";
   $("form").innerHTML=`
-    <div class="gl" style="border-radius:22px;padding:18px;margin-bottom:12px">
-      <p class="tsub">Quien anotó</p>
-      <b style="font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase">${esc(anotador)}</b>
-      <p class="tsub">${esc(cel)}</p>
-    </div>
-    <div class="gl" style="border-radius:22px;padding:18px;margin-bottom:12px">
+    <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
       <p class="tsub">${eq?"Equipo":"Jugadores anotados"}</p>
       ${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}
       <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
+      <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>
-    <div class="gl" style="border-radius:22px;padding:18px;text-align:center">
-      <p class="tsub">Tu PIN para quitar anotaciones</p>
-      <div class="big" style="font-size:56px;letter-spacing:10px">${pin}</div>
-      <p class="tsub" style="margin-top:8px">Guárdalo. Lo necesitas para quitar uno o todos tus lugares, hasta 3 horas antes del turno.</p>
+    <div class="pinbox">
+      <span class="etq">Toma captura</span>
+      <p class="pinh">Captura esta pantalla con tu PIN</p>
+      <div class="pin">${pin}</div>
+      <p class="tsub">Lo necesitas para quitar tu anotación con el botón "Quitar una anotación". Sin el PIN no podrás quitarla. Lo puedes usar hasta 3 horas antes del turno.</p>
     </div>
-    <button class="btn" id="listo" style="margin-top:14px">Listo</button>`;
+    <button class="btn" id="listo" style="margin-top:14px">Listo, ya tomé captura</button>`;
   $("listo").onclick=()=>$("sheet").classList.remove("on");
   $("sheet").classList.add("on");$("bar").classList.remove("on");
 }
