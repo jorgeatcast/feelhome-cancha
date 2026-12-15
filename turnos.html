@@ -431,6 +431,13 @@ body.show-glow .glow{opacity:1}
 .pinbox .pin{font:900 64px/1.05 'Big Shoulders Display',Impact,sans-serif;letter-spacing:12px;color:var(--tx);margin:10px 0;text-shadow:0 0 18px #ffb02088}
 #sum{text-wrap:balance}
 .dia,.pasoT{text-wrap:balance}
+
+/* ===== v13: etiqueta individual y listas canceladas apagadas ===== */
+.etq.ind{background:#ffffff1f;color:var(--tx);border:1px solid #ffffff44;padding:2px 8px}
+.fila.cancel{opacity:.5;filter:grayscale(.85);border-style:dashed;cursor:pointer;box-shadow:none}
+.fila.cancel:active{transform:none}
+.fila.cancel .f1 b{text-decoration:line-through}
+.fila .motivo{color:var(--tx);font-size:13px;white-space:normal}
 </style>
 </head>
 <body>
@@ -534,15 +541,40 @@ function renderResumen(){
   for(const t of turnos){
     const dia=diaLargo(t.inicio);
     if(dia!==last){html+=`<h3 class="dia">${esc(dia)}</h3>`;last=dia}
-    const n=(ANOT[t.id]||[]).length,eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,st=estadoDe(t,n);
+    const eq=t.tipo==="equipos";
+    if(ESTADO[t.estado]){
+      html+=`<button class="fila cancel" type="button" data-cid="${t.id}">
+        <span class="f1"><b>${rango(t)}</b><span class="pill bad">Cancelada</span></span>
+        ${t.motivo?`<span class="f2 motivo"><span>Motivo: ${esc(t.motivo)}</span></span>`:""}
+        <span class="f3">Toca para ver más</span>
+      </button>`;
+      continue;
+    }
+    const n=(ANOT[t.id]||[]).length,cap=eq?t.max_equipos:15,st=estadoDe(t,n);
     const apu=eq&&t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs.</span>`:"";
     html+=`<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
-      <span class="f1"><b>${rango(t)}</b>${eq?'<span class="etq">Equipos</span>':""}<span class="pill ${st.k}">${st.corto}</span></span>
+      <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
       <span class="f2"><span>${money(cuotaDe(t))} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
       <span class="f3">Más detalles ›</span>
     </button>`;
   }
   return html;
+}
+function abrirCancelado(t){
+  if(!t)return;
+  const nombres=(ANOT[t.id]||[]).map(a=>a.nombre).filter(Boolean);
+  const ov=document.createElement("div");ov.className="overlay";
+  ov.innerHTML=`<div class="modalbox detbox" role="dialog" aria-modal="true">
+    <span class="pill bad">Cancelada</span>
+    <h3 class="pasoT" style="margin-top:12px">Lo sentimos</h3>
+    <p>Esta lista se canceló.</p>${t.motivo?`<p style="margin-top:8px"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</p>`:""}<p style="margin-top:8px">Disculpa las molestias.</p>
+    ${nombres.length?`<p class="tsub" style="margin-top:12px">Ya estaban anotados:</p>${nombres.map(n=>`<div class="jug2">${esc(n)}</div>`).join("")}`:""}
+    <button class="btn" type="button" id="okc" style="margin-top:14px">Entendido</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.querySelector("#okc").onclick=close;
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
 }
 function abrirDetalle(id){
   const t=turnos.find(x=>x.id===id);if(!t)return;
@@ -564,7 +596,11 @@ async function loadTurnos(){
   if(!turnos.length){box.innerHTML='<div class="card gl"><p>No hay turnos abiertos por ahora.</p></div>';upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
   box.innerHTML=renderResumen();
-  box.onclick=e=>{const b=e.target.closest(".fila");if(b)abrirDetalle(+b.dataset.id)};
+  box.onclick=e=>{
+    const c=e.target.closest(".fila.cancel");
+    if(c){abrirCancelado(turnos.find(x=>x.id===+c.dataset.cid));return}
+    const b=e.target.closest(".fila");if(b)abrirDetalle(+b.dataset.id);
+  };
   upd();
   document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 }
