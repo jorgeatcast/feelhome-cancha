@@ -485,13 +485,8 @@ body.show-glow .glow{opacity:1}
 .glow,.blob{display:none!important}
 html{background:#0d1626}
 body{background:transparent!important;position:relative;min-height:100vh}
-body::before,body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-size:cover;background-position:center 30%;transform:translateZ(0);backface-visibility:hidden}
-body::before{background-image:linear-gradient(180deg,rgba(13,22,38,.72) 0%,rgba(13,22,38,.48) 40%,rgba(13,22,38,.78) 75%,rgba(13,22,38,.95) 100%),var(--ph1);animation:phA 26s ease-in-out infinite}
-body::after{background-image:linear-gradient(180deg,rgba(13,22,38,.72) 0%,rgba(13,22,38,.48) 40%,rgba(13,22,38,.78) 75%,rgba(13,22,38,.95) 100%),var(--ph2);background-position:center;opacity:0;animation:phB 26s ease-in-out infinite}
-body::before,body::after{-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 100%)}
-.bgshade{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0d1626b8 0%,#0d162683 38%,#0d1626c7 72%,#0d1626f0 100%)}
-@keyframes phA{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
-@keyframes phB{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+body::before,body::after{display:none!important}
+@keyframes phA{}
 .sheet{background:transparent!important;transition:transform .6s cubic-bezier(.2,.9,.2,1),visibility .6s!important}
 .sheet::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--ph1) center/cover,#0d1626;transform:translateZ(0)}
 .sheet::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0d1626c2,#0d1626f0)}
