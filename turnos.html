@@ -529,6 +529,18 @@ body.show-glow .glow{opacity:1}
 .seats .seat.free small{font-style:italic}
 .fbody .quitbtn{margin-top:14px;width:100%;padding:13px 14px;border-radius:14px;border:1px solid #ff8a8a66;background:#ff8a8a14;color:#ffb3b3;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 .fbody .quitbtn:active{background:#ff8a8a2b}
+
+/* ===== v24: ventana de lista cancelada ordenada ===== */
+.cancel-box{display:flex;flex-direction:column;gap:0}
+.cancel-box .cx-tit{font:800 26px/1.1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:14px 0 12px;color:var(--tx)}
+.cancel-box .cx-motivo{border-radius:16px;padding:12px 14px;border:1px solid #ff8a8a4d;background:#ff8a8a12;margin-bottom:12px}
+.cancel-box .cx-motivo small{display:block;font:700 11px/1.2 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffb3b3;margin-bottom:6px}
+.cancel-box .cx-motivo p{margin:0;font:600 15px/1.45 'DM Sans',sans-serif;color:var(--tx)}
+.cancel-box .cx-txt{margin:0 0 14px;font:500 15px/1.5 'DM Sans',sans-serif;color:var(--mut)}
+.cancel-box .cx-lista{margin-bottom:16px}
+.cancel-box .cx-nombres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cancel-box .cx-nombres div{border-radius:12px;padding:10px 12px;border:1px solid #ffffff26;background:#ffffff0d;font:600 14px/1.2 'DM Sans',sans-serif;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cancel-box .cx-ok{width:100%}
 </style>
 </head>
 <body>
@@ -668,14 +680,15 @@ function renderResumen(){
 function abrirCancelado(t){
   if(!t)return;
   const nombres=(ANOT[t.id]||[]).map(a=>a.nombre).filter(Boolean);
+  const prox=t.estado==="cancelado_externo";
   const ov=document.createElement("div");ov.className="overlay";
-  ov.innerHTML=`<div class="modalbox detbox" role="dialog" aria-modal="true">
-    <span class="pill bad">Cancelada</span>
-    <h3 class="pasoT" style="margin-top:12px">Lo sentimos</h3>
-    <p>Esta lista se canceló.</p>${t.motivo?`<p style="margin-top:8px"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</p>`:""}<p style="margin-top:8px">Disculpa las molestias.</p>
-    ${t.estado==="cancelado_externo"?`<p style="margin-top:8px">Anótate en la próxima lista, se llenan rápido.</p>`:""}
-    ${nombres.length?`<p class="tsub" style="margin-top:12px">Ya estaban anotados:</p>${nombres.map(n=>`<div class="jug2">${esc(n)}</div>`).join("")}`:""}
-    <button class="btn" type="button" id="okc" style="margin-top:14px">Entendido</button>
+  ov.innerHTML=`<div class="modalbox detbox cancel-box" role="dialog" aria-modal="true">
+    <div class="dhead"><span class="pill bad">Cancelada</span></div>
+    <h3 class="cx-tit">Esta lista se canceló</h3>
+    ${t.motivo?`<div class="cx-motivo"><small>Motivo</small><p>${esc(t.motivo)}</p></div>`:""}
+    <p class="cx-txt">Disculpa las molestias.${prox?" Anótate en la próxima lista, se llenan rápido.":""}</p>
+    ${nombres.length?`<details class="lista cx-lista"><summary>Ya estaban anotados<span class="cnt">${nombres.length}</span></summary><div class="fbody"><div class="cx-nombres">${nombres.map(n=>`<div>${esc(n)}</div>`).join("")}</div></div></details>`:""}
+    <button class="btn cx-ok" type="button" id="okc">Entendido</button>
   </div>`;
   document.body.appendChild(ov);
   const close=()=>ov.remove();
