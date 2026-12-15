@@ -139,6 +139,10 @@ body.show-glow .glow{opacity:1}
 .fold .cnt,.lista .cnt{font:800 12px 'DM Sans',sans-serif;color:#0d1626;background:var(--ac);border-radius:999px;padding:3px 9px;margin-left:8px}
 .fold .fbody,.lista .fbody{padding:10px 2px 2px;animation:fdIn .35s ease both}
 @keyframes fdIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* ===== v17: botones de detalle ===== */
+.ed-top{position:absolute;top:14px;right:14px;padding:6px 14px;border-radius:999px;border:1px solid #ffb02099;background:#ffb0201f;color:var(--ac);font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+.ed-top:active{background:#ffb02040}
 </style>
 </head>
 <body>
@@ -370,18 +374,17 @@ function abrirDetalle(t,anot,eq,cap){
   const cuota=cuotaDeTurno(t);
   const filas=anot.map(a=>`<div class="jug"><div class="jtop"><b>${a.posicion}. ${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><button class="quitA" data-quit="${a.id}">Quitar</button></div><div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div></div>`).join("")||'<p class="sub">Sin anotados todavía.</p>';
   const ov=document.createElement("div");ov.className="overlay";
-  ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true">
-    <h3 class="mt">${esc(fmt(t.inicio))}</h3>
+  const abierto=t.estado==="abierto";
+  ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true" style="position:relative">
+    ${abierto?'<button class="ed-top" data-act="edit" type="button">Editar</button>':""}
+    <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
     <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos · cuota por equipo ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por equipo`:"sin apuesta"}`:`Cuota por jugador ${money(cuota)} Bs.`}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <details class="fold"><summary>Anotados<span class="cnt">${anot.length}/${cap}</span></summary><div class="fbody"><div class="mlist">${filas}</div></div></details>
     <div class="mbtns1">
-      ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
-      ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar con motivo</button>':""}
-      ${t.estado!=="abierto"?'<button class="mb mok" data-act="reabrir">Volver a abrir</button>':""}
-      <button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>
+      ${abierto?'<button class="mb mok danger" data-act="cancel">Cancelar lista</button>':'<button class="mb mok" data-act="reabrir">Volver a abrir</button><button class="mb mok danger" data-act="borrar">Eliminar definitivamente</button>'}
       <button class="mb mcancel" data-act="close">Cerrar</button>
     </div></div>`;
   document.body.appendChild(ov);
