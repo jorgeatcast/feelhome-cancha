@@ -507,6 +507,28 @@ body.show-glow .glow{opacity:1}
 .periodo{display:flex;align-items:center;gap:10px;font:800 12px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:16px 2px 8px}
 .periodo::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffffff33,transparent)}
 .dia{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 8px;color:var(--tx);line-height:1}
+
+/* ===== v23: detalle ordenado, cupos ocupados resaltados, desanotar dentro de anotados ===== */
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.dstats.tres{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{min-width:0;border-radius:16px;padding:12px 10px 13px;border:1px solid #ffffff2e;background:#ffffff0f;display:flex;flex-direction:column;gap:6px}
+.stat small{font:700 10px/1.2 'DM Sans',sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{font:800 22px/1 'DM Sans',sans-serif;color:var(--tx);white-space:nowrap}
+.stat b i{font-style:normal;font-size:13px;font-weight:700;color:var(--mut);margin-left:3px}
+.detbox .card .btn.go-card{margin:12px 0 4px;width:100%}
+.lista .fbody{padding-top:12px}
+.seats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seats .seat{min-height:62px;border-radius:14px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #ffffff26;background:#ffffff0d!important;box-shadow:none!important}
+.seats .seat span{font:800 16px/1 'Big Shoulders Display',Impact,sans-serif;color:var(--mut)}
+.seats .seat small{font:600 13px/1.2 'DM Sans',sans-serif;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seats .seat.occ{background:linear-gradient(160deg,#2f6bff59,#2f6bff1f)!important;border-color:#8fb0ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 16px #2f6bff33!important}
+.seats .seat.occ span{color:#fff}
+.seats .seat.occ small{color:#fff}
+.seats .seat.free{opacity:.45;border-style:dashed;border-color:#ffffff40}
+.seats .seat.free small{font-style:italic}
+.fbody .quitbtn{margin-top:14px;width:100%;padding:13px 14px;border-radius:14px;border:1px solid #ff8a8a66;background:#ff8a8a14;color:#ffb3b3;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+.fbody .quitbtn:active{background:#ff8a8a2b}
 </style>
 </head>
 <body>
@@ -702,28 +724,33 @@ function card(t,anot){
   for(let p=1;p<=cap;p++){
     const a=anot.find(x=>x.posicion===p);
     const lbl=String(p).padStart(2,"0");
-    seats.push(a?`<div class="seat"><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small></div>`
+    seats.push(a?`<div class="seat occ"><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small></div>`
                  :`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);
   }
   const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<ini&&n>0;
   const pct=Math.round(n/cap*100);
   const ap=t.apuesta&&Number(t.monto_apuesta)>0;
+  const quitHTML=puedeQuitar?`<button class="quitbtn" data-id="${t.id}" type="button">Desanotarme o quitar a alguien</button>`:"";
   el.innerHTML=`
-    <div class="dtop">
-      <span class="etq${equipos?"":" ind"}">${equipos?"Lista por equipos":"Lista individual"}</span>
+    <div class="dhead">
+      <span class="etq${equipos?"":" ind"}">${equipos?"Por equipos":"Individual"}</span>
       <span class="pill ${st.k}">${st.corto}</span>
     </div>
     <h3 class="dfecha">${esc(diaCorto(t.inicio))}</h3>
     <p class="dhora">${esc(rango(t))}</p>
-    <div class="dgrid">
-      <div class="dbox"><small>${equipos?"Equipos anotados":"Jugadores anotados"}</small><b>${n} de ${cap}</b></div>
-      <div class="dbox"><small>${equipos?"Cuota por equipo":"Cuota por jugador"}</small><b>${cuota} Bs.</b></div>
-      ${ap?`<div class="dbox wide"><small>Apuesta ${equipos?"por equipo":"por jugador"}</small><b>${Number(t.monto_apuesta)} Bs.</b></div>`:""}
+    <div class="dstats${ap?" tres":""}">
+      <div class="stat"><small>${equipos?"Equipos":"Anotados"}</small><b>${n}<i>/${cap}</i></b></div>
+      <div class="stat"><small>Cuota</small><b>${cuota}<i>Bs.</i></b></div>
+      ${ap?`<div class="stat"><small>Apuesta</small><b>${Number(t.monto_apuesta)}<i>Bs.</i></b></div>`:""}
     </div>
     ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
-    <details class="lista"><summary>Ver quién está anotado<span class="cnt">${n}/${cap}</span></summary><div class="fbody"><div class="seats">${seats.join("")}</div></div></details>
-    ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}`;
+    <details class="lista"><summary>${equipos?"Equipos anotados":"Jugadores anotados"}<span class="cnt">${n}/${cap}</span></summary>
+      <div class="fbody">
+        <div class="seats">${seats.join("")}</div>
+        ${quitHTML}
+      </div>
+    </details>`;
   const gb=el.querySelector(".go-card");
   if(gb)gb.onclick=()=>{sel=t.id;document.querySelectorAll(".overlay").forEach(o=>o.remove());$("go").onclick()};
   const q=el.querySelector(".quitbtn");
