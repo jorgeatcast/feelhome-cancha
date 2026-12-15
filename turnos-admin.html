@@ -486,7 +486,7 @@ async function borrarTurno(id){
   okm("Turno borrado.");load();
 }
 async function cancelar(id){
-  const r=await dialogo({titulo:"Cancelar turno",texto:"Los jugadores verán este motivo en la página. Los anotados no pagan nada.",campos:[{placeholder:"Motivo (ej. Lluvia, cancha en mantenimiento)",required:true,max:160}],ok:"Cancelar turno",cancel:"Volver",peligro:true});
+  const r=await dialogo({titulo:"Cancelar turno",texto:"El motivo es opcional. Si lo escribes, los jugadores lo verán en la página.",campos:[{placeholder:"Motivo (opcional, ej. Lluvia, cancha en mantenimiento)",required:false,max:160}],ok:"Cancelar turno",cancel:"Volver",peligro:true});
   if(!r)return;
   const rr=await fetch(SB+"/rest/v1/rpc/cancelar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id,p_motivo:r[0]})});
   if(!rr.ok){let m="No se pudo cancelar.";try{const j=await rr.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
