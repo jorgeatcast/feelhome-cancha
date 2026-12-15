@@ -456,6 +456,17 @@ body.show-glow .glow{opacity:1}
 .obs{border:1px solid #ffffff26;border-radius:16px;padding:12px 14px;margin:12px 0}
 .obs p{margin:6px 0 0;font:500 15px/1.5 'DM Sans',sans-serif;color:var(--tx)}
 .detbox .card .btn.go-card{margin-top:14px}
+
+/* ===== v15: desanotar por toque y lista desplegable ===== */
+.dtit{font:900 30px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 6px;color:var(--tx)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.pcell{border:1px solid #ffffff33;border-radius:16px;padding:16px 10px;background:#ffffff0f;color:var(--tx);display:grid;gap:4px;justify-items:center;align-content:center;min-height:72px;cursor:pointer;font:inherit;transition:border-color .2s,background .2s}
+.pcell span{font:900 18px 'Big Shoulders Display',Impact,sans-serif;color:var(--mut)}
+.pcell b{font:700 16px 'DM Sans',sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcell.on{border-color:var(--ac);background:linear-gradient(160deg,#ffb02040,#ff6a3d18);box-shadow:0 0 0 1px #ffb02088}
+.pcell.on span{color:var(--ac)}
+.pcell:disabled{opacity:.4;cursor:default}
+.jlist{display:grid;gap:6px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -489,7 +500,7 @@ body.show-glow .glow{opacity:1}
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Anotarme"><div>
   <img class="mini" alt="" data-logo>
   <button class="btn ghost" id="back" style="padding:10px 16px;font-size:15px;width:auto">Volver</button>
-  <h2 style="margin-top:20px">Anótate</h2>
+  <h2 id="shT" style="margin-top:20px">Anótate</h2>
   <p id="sum" style="margin-bottom:16px"></p>
   <div id="form"></div>
 </div></div>
@@ -670,6 +681,7 @@ function card(t,anot){
     let lista;
     try{lista=JSON.parse(await rpc("ver_con_pin",{p_turno:t.id,p_pin:pin}))}
     catch(err){msg(err.message);return}
+    document.querySelectorAll(".overlay").forEach(o=>o.remove());
     mostrarMenuQuitar(t,pin,lista);
   };
   return el;
@@ -704,23 +716,29 @@ function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",pelig
 
 function mostrarMenuQuitar(t,pin,lista){
   const bloqueado=new Date()>=new Date(new Date(t.inicio).getTime()-3*3600000);
-  $("sum").textContent=bloqueado?"Ya no se pueden quitar anotaciones (faltan menos de 3 horas).":"Marca a quién quieres quitar.";
+  const sel=new Set();
+  $("shT").textContent="Desanotar";
+  $("sum").textContent="";
   $("form").innerHTML=`
-    <div class="gl" style="border-radius:22px;padding:8px 16px">
-      ${lista.map(x=>`<label class="pick"><input type="checkbox" value="${x.id}" ${bloqueado?"disabled":""}><span><b>${x.posicion}.</b> ${esc(x.nombre)}</span></label>`).join("")}
-    </div>
-    <button class="btn" id="quitar" style="margin-top:14px" ${bloqueado?"disabled":""}>Quitar seleccionados</button>
-    <button class="quitbtn" id="todos" style="margin-top:10px;width:100%" ${bloqueado?"disabled":""}>Quitar todas mis anotaciones</button>`;
+    <p class="tsub">${bloqueado?"Ya no se pueden quitar anotaciones (faltan menos de 3 horas para el turno).":"Toca el nombre de quien quieres desanotar. Puedes tocar varios."}</p>
+    <div class="pgrid">${lista.map(x=>`<button type="button" class="pcell" data-id="${x.id}" ${bloqueado?"disabled":""}><span>${x.posicion}</span><b>${esc(x.nombre)}</b></button>`).join("")}</div>
+    <button class="btn" id="quitar" style="margin-top:6px" ${bloqueado?"disabled":""}>Desanotar seleccionados</button>`;
   $("sheet").classList.add("on");$("bar").classList.remove("on");
-  const quitar=async ids=>{
-    if(!ids.length){msg("Marca al menos uno.");return}
+  document.querySelectorAll("#form .pcell").forEach(c=>c.onclick=()=>{
+    const id=Number(c.dataset.id);
+    if(sel.has(id)){sel.delete(id);c.classList.remove("on")}else{sel.add(id);c.classList.add("on")}
+  });
+  $("quitar").onclick=async()=>{
+    const ids=[...sel];
+    if(!ids.length){msg("Toca al menos un nombre.");return}
+    const nombres=lista.filter(x=>sel.has(x.id)).map(x=>x.nombre).join(", ");
+    const ok=await dialogo({titulo:"¿Desanotar?",texto:`Vas a desanotar a: ${nombres}. Esta acción no se puede deshacer.`,ok:"Sí, desanotar",cancel:"No",peligro:true});
+    if(!ok)return;
     try{
       for(const id of ids)await rpc("quitar_con_pin",{p_turno:t.id,p_pin:pin,p_anotado:id});
       $("sheet").classList.remove("on");msg("Anotaciones quitadas.",true);load();
     }catch(err){msg(err.message)}
   };
-  $("quitar").onclick=()=>quitar([...document.querySelectorAll("#form input[type=checkbox]:checked")].map(i=>Number(i.value)));
-  $("todos").onclick=()=>quitar(lista.map(x=>x.id));
 }
 
 function upd(){
@@ -742,6 +760,7 @@ function filaJugador(i){
 
 let DRAFT=null;
 $("go").onclick=()=>{
+  $("shT").textContent="Anótate";
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
   const eq=t.tipo==="equipos";
@@ -817,6 +836,7 @@ async function enviar(t,eq,jugadores){
 }
 
 function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
+  $("shT").textContent="Anótate";
   $("sum").textContent="";
   const oculto=cel.length>3?"•••• "+cel.slice(-3):"";
   $("form").innerHTML=`
@@ -827,8 +847,7 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
       <p class="tsub">Lo necesitas para quitar tu anotación con el botón "Quitar una anotación". Sin el PIN no podrás quitarla. Lo puedes usar hasta 3 horas antes del turno.</p>
     </div>
     <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
-      <p class="tsub">${eq?"Equipo":"Jugadores anotados"}</p>
-      ${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}
+      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"} (${jugadores.length})</summary><div class="jlist">${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}</div></details>
       <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
       <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>

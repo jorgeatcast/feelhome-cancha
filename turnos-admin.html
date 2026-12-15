@@ -367,6 +367,7 @@ function abrirDetalle(t,anot,eq,cap){
     <div class="mbtns1">
       ${t.estado==="abierto"?'<button class="mb mok" data-act="edit">Configurar</button>':""}
       ${t.estado==="abierto"?'<button class="mb mok danger" data-act="cancel">Cancelar con motivo</button>':""}
+      ${t.estado!=="abierto"?'<button class="mb mok" data-act="reabrir">Volver a abrir</button>':""}
       <button class="mb mok danger" data-act="borrar">Borrar definitivamente</button>
       <button class="mb mcancel" data-act="close">Cerrar</button>
     </div></div>`;
@@ -376,6 +377,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.querySelector('[data-act="close"]').onclick=close;
   const c=ov.querySelector('[data-act="cancel"]');if(c)c.onclick=()=>{close();cancelar(t.id)};
   const bd=ov.querySelector('[data-act="borrar"]');if(bd)bd.onclick=()=>{close();borrarTurno(t.id)};
+  const ro=ov.querySelector('[data-act="reabrir"]');if(ro)ro.onclick=()=>{close();reabrir(t.id)};
   const ed=ov.querySelector('[data-act="edit"]');if(ed)ed.onclick=()=>{close();abrirEditar(t,anot.length)};
 
   ov.querySelectorAll("[data-quit]").forEach(x=>x.onclick=()=>{close();quitarAnotado(x.dataset.quit)});
@@ -494,6 +496,14 @@ async function borrarTurno(id){
   if(!r.ok){let m="No se pudo borrar.";try{const j=await r.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
   okm("Turno borrado.");load();
 }
+async function reabrir(id){
+  const r=await dialogo({titulo:"Volver a abrir lista",texto:"La lista volverá a estar abierta para los jugadores. Solo se puede si ese horario no tiene reservas de clientes ni otra lista.",ok:"Volver a abrir",cancel:"No"});
+  if(!r)return;
+  const rr=await fetch(SB+"/rest/v1/rpc/reabrir_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id})});
+  if(!rr.ok){let m="No se pudo volver a abrir.";try{const j=await rr.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
+  okm("Lista abierta de nuevo.");load();
+}
+
 async function cancelar(id){
   const r=await dialogo({titulo:"Cancelar turno",texto:"El motivo es opcional. Si lo escribes, los jugadores lo verán en la página.",campos:[{placeholder:"Motivo (opcional, ej. Lluvia, cancha en mantenimiento)",required:false,max:160}],ok:"Cancelar turno",cancel:"Volver",peligro:true});
   if(!r)return;
