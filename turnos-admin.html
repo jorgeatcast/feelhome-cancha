@@ -153,6 +153,24 @@ body.show-glow .glow{opacity:1}
   border-top-color:rgba(255,255,255,.55)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.08),0 14px 30px rgba(0,0,0,.24)!important;
 }
+
+/* ===== v22: vidrio sin tinte naranja, equipos con toque suave, mañana/tarde/noche ===== */
+.gl,.card,.fila,.bar,.modalbox,.pinbox,.dbox,.seat,.pcell,.obs,.reglas,.box{
+  -webkit-backdrop-filter:blur(12px)!important;
+  backdrop-filter:blur(12px)!important;
+  border-top-color:rgba(255,255,255,.5)!important;
+  border-left-color:var(--line)!important;
+  border-right-color:var(--line)!important;
+  border-bottom-color:var(--line)!important;
+}
+.fila.eqp,.eqcard{
+  border:1.5px solid #ffb02066!important;
+  background:linear-gradient(135deg,#ffb0201a,#ffffff08 60%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px #ffb02018!important;
+}
+.periodo{display:flex;align-items:center;gap:10px;font:800 12px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:16px 2px 8px}
+.periodo::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffffff33,transparent)}
+.dia{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 8px;color:var(--tx);line-height:1}
 </style>
 </head>
 <body>
@@ -357,6 +375,7 @@ function calcCuota(){
   $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot))} Bs. · precio según la página de reservas`:`Cuota por jugador: ${money(cuotaIndiv(tot))} Bs. · precio según la página de reservas`;
 }
 
+function periodoDe(t){const h=horaLP(t.inicio).getUTCHours();return h<12?"Mañana":h<18?"Tarde":"Noche"}
 async function load(){
   const r=await fetch(SB+"/rest/v1/turnos?select=*&order=inicio.desc&limit=40",{headers:await H()});
   if(!r.ok){logout();return}
@@ -365,18 +384,36 @@ async function load(){
   montarSelector();
   const list=$("list");list.innerHTML="";
   if(!turnos.length){list.innerHTML="<p>No hay turnos creados.</p>";return}
+  const ANOTM={};
   for(const t of turnos){
     const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
-    const anot=ar.ok?await ar.json():[];
-    const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,n=anot.length;
-    const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":(t.estado==="cancelado_admin"?"Cancelado por admin":"Cancelado · falta"));
-    const div=document.createElement("div");div.className="card compact";
-    div.innerHTML=`
-      <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
-      <div class="sub">${n}/${cap} · ${esc(est)}</div>
-      <button class="verbtn" type="button">Ver detalles</button>`;
-    div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
-    list.append(div);
+    ANOTM[t.id]=ar.ok?await ar.json():[];
+  }
+  const dias=[];
+  for(const t of turnos){
+    const f=horaLP(t.inicio).toISOString().slice(0,10);
+    let g=dias[dias.length-1];
+    if(!g||g.f!==f){g={f,items:[]};dias.push(g)}
+    g.items.push(t);
+  }
+  for(const g of dias){
+    g.items.sort((x,y)=>new Date(x.inicio)-new Date(y.inicio));
+    const h3=document.createElement("h3");h3.className="dia";h3.textContent=diaTxt(g.f);list.append(h3);
+    const varios=new Set(g.items.map(periodoDe)).size>1;
+    let cur="";
+    for(const t of g.items){
+      if(varios){const p=periodoDe(t);if(p!==cur){cur=p;const h4=document.createElement("h4");h4.className="periodo";h4.textContent=p;list.append(h4)}}
+      const anot=ANOTM[t.id];
+      const eq=t.tipo==="equipos",cap=eq?t.max_equipos:15,n=anot.length;
+      const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":(t.estado==="cancelado_admin"?"Cancelado por admin":"Cancelado · falta"));
+      const div=document.createElement("div");div.className="card compact";
+      div.innerHTML=`
+        <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
+        <div class="sub">${n}/${cap} · ${esc(est)}</div>
+        <button class="verbtn" type="button">Ver detalles</button>`;
+      div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
+      list.append(div);
+    }
   }
 }
 
