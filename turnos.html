@@ -438,6 +438,19 @@ body.show-glow .glow{opacity:1}
 .fila.cancel:active{transform:none}
 .fila.cancel .f1 b{text-decoration:line-through}
 .fila .motivo{color:var(--tx);font-size:13px;white-space:normal}
+
+/* ===== v14: detalle esencial de la lista ===== */
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dfecha{font:900 30px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:14px 0 4px;color:var(--tx)}
+.dhora{font:700 18px 'DM Sans',sans-serif;color:var(--tx);margin:0 0 14px;white-space:nowrap}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.dbox{border:1px solid #ffffff26;border-radius:16px;padding:12px 14px;background:#ffffff0f}
+.dbox.wide{grid-column:1/-1}
+.dbox small,.obs small{display:block;font:600 12px/1.3 'DM Sans',sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.dbox b{display:block;font:800 22px 'DM Sans',sans-serif;color:var(--tx);margin-top:6px;white-space:nowrap}
+.obs{border:1px solid #ffffff26;border-radius:16px;padding:12px 14px;margin:12px 0}
+.obs p{margin:6px 0 0;font:500 15px/1.5 'DM Sans',sans-serif;color:var(--tx)}
+.detbox .card .btn.go-card{margin-top:14px}
 </style>
 </head>
 <body>
@@ -605,6 +618,10 @@ async function loadTurnos(){
   document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 }
 
+function diaCorto(x){
+  const d=lpDate(x);
+  return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).replace(",","");
+}
 function card(t,anot){
   const n=anot.length,st=estadoDe(t,n),ini=new Date(t.inicio),cierre=new Date(ini.getTime()-3*3600000),now=new Date();
   const cuota=cuotaDe(t),enc=n?anot[n-1]:null,equipos=t.tipo==="equipos",cap=equipos?t.max_equipos:15;
@@ -619,22 +636,23 @@ function card(t,anot){
   }
   const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<cierre&&now<ini&&n>0;
   const pct=Math.round(n/cap*100);
+  const ap=equipos&&t.apuesta&&Number(t.monto_apuesta)>0;
   el.innerHTML=`
-    <div class="thead"><h3>${esc(fmt(t.inicio))}</h3><span class="st ${st.k}">${st.txt}</span></div>
-    ${equipos?`<div class="banner-eq"><span class="etq">Lista por equipos</span><span>5 jugadores por equipo${t.apuesta?` · Apuesta ${money(t.monto_apuesta||0)} Bs. por equipo`:" · Sin apuesta"}</span></div>`:""}
-    <p class="tsub">${t.horas} hora${t.horas>1?"s":""} · ${equipos?`Equipos (${t.max_equipos})`:"Individual (15 lugares)"}</p>
-    <div class="cuota">
-      <div class="big">${money(cuota)}<span class="bs">Bs.</span></div>
-      <p class="tsub">${equipos?"Cuota por equipo":"Cuota por jugador"}<br>Total ${money(t.total)} Bs. ÷ ${equipos?"15 × 5":"15"}</p>
+    <div class="dtop">
+      <span class="etq${equipos?"":" ind"}">${equipos?"Lista por equipos":"Lista individual"}</span>
+      <span class="pill ${st.k}">${st.corto}</span>
     </div>
-    ${t.reglas?`<div class="reglas"><b class="lbl">Observaciones:</b> ${esc(t.reglas)}</div>`:""}
-    ${t.motivo?`<div class="reglas" style="border-color:#ff6b6b88"><b class="lbl">Motivo:</b> ${esc(t.motivo)}</div>`:""}
-    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${cap}" aria-valuenow="${n}"><i style="width:${pct}%"></i></div>
-    <p class="tsub prog-t">${n} de ${cap} ${equipos?"equipos":"lugares"} ocupados${enc&&!equipos?` · Encargado: <b class="enc">${esc(enc.nombre)}</b>`:""}</p>
+    <h3 class="dfecha">${esc(diaCorto(t.inicio))}</h3>
+    <p class="dhora">${esc(rango(t))}</p>
+    <div class="dgrid">
+      <div class="dbox"><small>${equipos?"Equipos anotados":"Jugadores anotados"}</small><b>${n} de ${cap}</b></div>
+      <div class="dbox"><small>${equipos?"Cuota por equipo":"Cuota por jugador"}</small><b>${cuota} Bs.</b></div>
+      ${ap?`<div class="dbox wide"><small>Apuesta por equipo</small><b>${Number(t.monto_apuesta)} Bs.</b></div>`:""}
+    </div>
+    ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
     <details class="lista"><summary>Ver quién está anotado</summary><div class="seats">${seats.join("")}</div></details>
-    ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}
-    ${!st.open&&!ESTADO[t.estado]&&now>=cierre&&!t.bloqueado&&now<ini&&now>=cierre&&!puedeQuitar?`<p class="tsub" style="margin-top:10px">La lista ya no permite quitar anotados.</p>`:""}`;
+    ${puedeQuitar?`<button class="quitbtn" data-id="${t.id}">Quitar una anotación</button>`:""}`;
   const gb=el.querySelector(".go-card");
   if(gb)gb.onclick=()=>{sel=t.id;document.querySelectorAll(".overlay").forEach(o=>o.remove());$("go").onclick()};
   const q=el.querySelector(".quitbtn");
