@@ -293,6 +293,19 @@ body{overflow-x:clip}
 .bar{left:0!important;right:0!important;width:calc(100% - 20px);max-width:540px;margin:0 auto!important}
 /* cinta: sin cortes en los bordes */
 .mqw{width:160vw;max-width:none;margin:26px 0 0 -30vw;padding:16px 0}
+.lista-teaser{position:relative;overflow:hidden;border-radius:26px;padding:24px 20px 22px;margin-top:8px;text-align:left}
+.lista-teaser::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(360px 220px at 100% 0,#ffb02030,transparent 62%),radial-gradient(320px 200px at 0 100%,#2f6bff30,transparent 62%)}
+.lista-teaser>*{position:relative}
+.lt-tag{display:inline-block;font:700 12px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);border:1px solid #ffb02066;border-radius:99px;padding:6px 12px}
+.lista-teaser h2{font-size:40px;margin:14px 0 10px}
+.lista-teaser>p{color:var(--mut);margin:0 0 16px}
+.lt-steps{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lt-steps li{display:grid;justify-items:center;gap:6px;text-align:center;font-size:13px;color:var(--mut);background:#ffffff0d;border:1px solid var(--line);border-radius:16px;padding:12px 6px;margin:0}
+.lt-steps b{font:900 24px 'Big Shoulders Display',Impact,sans-serif;line-height:1;color:var(--tx);background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lt-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:0 0 8px}
+.lt-dots i{height:12px;border-radius:50%;border:1.5px dashed #ffffff55;background:#ffffff0d}
+.lt-note{font-size:13px;margin:0 0 18px!important}
+.lista-teaser .btn{width:100%}
 </style>
 </head>
 <body>
@@ -333,6 +346,21 @@ body{overflow-x:clip}
 
 </main>
 <main>
+<section id="listas">
+  <div class="lista-teaser gl rv">
+    <span class="lt-tag">¿No tienes con quién jugar?</span>
+    <h2>Anótate en nuestras listas</h2>
+    <p>Hay turnos abiertos donde se arman los partidos. Tú sumas a tu grupo, y la cancha se confirma cuando se llena.</p>
+    <ol class="lt-steps">
+      <li><b>1</b><span>Elige un turno abierto</span></li>
+      <li><b>2</b><span>Anota a tus jugadores</span></li>
+      <li><b>3</b><span>Paga en la cancha</span></li>
+    </ol>
+    <div class="lt-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="lt-note">La cancha se confirma con 10 jugadores, o con 2 equipos.</p>
+    <a class="btn" href="turnos.html">Ver turnos abiertos</a>
+  </div>
+</section>
 <section>
   <div class="igcard gl rv">
     <div class="igtop"><img class="igav" alt="Feel Home Cancha" src="data:image/jpeg;base64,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"><div><b class="igh">@feelhomecancha</b><span>Cancha de voleibol · Sucre</span></div></div>
