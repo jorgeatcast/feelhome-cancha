@@ -719,7 +719,7 @@ function filaHTML(t){
   const apu=t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs. ${eq?"por equipo":"por jugador"}</span>`:"";
   return `<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
     <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
-    <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}${t.encargado?`<span class="encchip">Encargado · ${esc(t.encargado)}</span>`:""}</span>
+    <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
     <span class="f3">Más detalles ›</span>
   </button>`;
 }
