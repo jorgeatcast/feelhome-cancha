@@ -564,6 +564,14 @@ body.show-glow .glow{opacity:1}
 .enc b{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;color:#f4f7fb;line-height:1.1}
 .enc span{font-size:13px;color:#aebcd3}
 .encchip{display:inline-flex;align-items:center;border:1px solid #ffb02066;border-radius:99px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:#ffb020}
+/* ===== fluidez: sin desenfoques en tarjetas ni animaciones de sombra en bucle ===== */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.overlay,.topbar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+.btn,.pinbox,.route{animation:none!important}
+.blob,.glow{animation:none!important}
+.blob{opacity:1!important}
+section{content-visibility:auto;contain-intrinsic-size:auto 600px}
+.fila,.card,.seat,.pcell,.obs,.reglas,.grupo,.vacio,.enc,.lista-teaser{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -625,8 +633,7 @@ var IG_STATS={seguidores:146,seguidos:2,publicaciones:46};
 })();
 </script>
 
-<div class="bar gl" id="bar">
-  <div><b id="b1"></b><span id="b2"></span></div>
+<button id="go" hidden></button>
   <button class="btn" id="go">Anotarme</button>
 </div>
 <div id="msg" hidden></div>
@@ -796,6 +803,7 @@ function pintarLista(){
   document.querySelectorAll("#list .rv").forEach(el=>io.observe(el));
   upd();
 }
+let LAST_SIG=null;
 function vacioHTML(){
   return `<div class="vacio gl rv">
     <span class="lt-tag">Feel Home Cancha</span>
@@ -821,6 +829,9 @@ async function loadTurnos(){
   const box=$("list");
   if(!turnos.length){$("dias").hidden=true;$("grupo").innerHTML="";box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
+  const sig=JSON.stringify([turnos,ANOT]);
+  if(sig===LAST_SIG){upd();return}
+  LAST_SIG=sig;
   drawDias();
   pintarLista();
   $("grupo").innerHTML=grupoHTML();
@@ -928,7 +939,7 @@ function mostrarMenuQuitar(t,pin,lista){
     <p class="tsub">${bloqueado?"Ya no se pueden quitar anotaciones (faltan menos de 3 horas para el turno).":"Toca el nombre de quien quieres desanotar. Puedes tocar varios."}</p>
     <div class="pgrid">${lista.map(x=>`<button type="button" class="pcell" data-id="${x.id}" ${bloqueado?"disabled":""}><span>${x.posicion}</span><b>${esc(x.nombre)}</b></button>`).join("")}</div>
     <button class="btn" id="quitar" style="margin-top:6px" ${bloqueado?"disabled":""}>Desanotar seleccionados</button>`;
-  $("sheet").classList.add("on");$("bar").classList.remove("on");
+  $("sheet").classList.add("on");
   document.querySelectorAll("#form .pcell").forEach(c=>c.onclick=()=>{
     const id=Number(c.dataset.id);
     if(sel.has(id)){sel.delete(id);c.classList.remove("on")}else{sel.add(id);c.classList.add("on")}
@@ -946,13 +957,7 @@ function mostrarMenuQuitar(t,pin,lista){
   };
 }
 
-function upd(){
-  const t=turnos.find(x=>x.id===sel);
-  if(!t){$("bar").classList.remove("on");return}
-  $("b1").textContent=`${fmt(t.inicio)} · ${money(cuotaDe(t))} Bs.`;
-  $("b2").textContent=t.tipo==="equipos"?"Cuota por equipo":"Cuota por jugador";
-  $("bar").classList.add("on");
-}
+function upd(){}
 
 function filaJugador(i){
   return `<div class="jrow gl" data-i="${i}">
@@ -987,7 +992,7 @@ $("go").onclick=()=>{
     <p style="margin-top:14px;font-size:14px">Pagas en la cancha, al terminar de jugar.</p>`;
   if(!eq)$("addj").onclick=()=>{$("jugs").insertAdjacentHTML("beforeend",'<input class="jap" placeholder="Nombre o apodo" autocomplete="off">')};
   $("rs").onclick=()=>paso2(t,eq);
-  $("sheet").classList.add("on");$("bar").classList.remove("on");
+  $("sheet").classList.add("on");
 };
 function paso2(t,eq){
   let jugadores;
@@ -1062,7 +1067,7 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
     <button class="btn" id="listo" disabled>Listo</button>`;
   $("capOk").onchange=()=>{$("listo").disabled=!$("capOk").checked};
   $("listo").onclick=()=>$("sheet").classList.remove("on");
-  $("sheet").classList.add("on");$("bar").classList.remove("on");
+  $("sheet").classList.add("on");
 }
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});

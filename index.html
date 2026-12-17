@@ -304,6 +304,14 @@ body{overflow-x:clip}
 .lt-steps b{font:900 24px 'Big Shoulders Display',Impact,sans-serif;line-height:1;color:var(--tx);background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lt-note{font-size:13px;margin:0 0 18px!important}
 .lista-teaser .btn{width:100%}
+/* ===== fluidez: sin desenfoques en tarjetas ni animaciones de sombra en bucle ===== */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.overlay,.topbar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+.btn,.pinbox,.route{animation:none!important}
+.blob,.glow{animation:none!important}
+.blob{opacity:1!important}
+section{content-visibility:auto;contain-intrinsic-size:auto 600px}
+.book,.cta{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 <script>
 /* Siempre empezar arriba: no saltar a reservar al entrar */
