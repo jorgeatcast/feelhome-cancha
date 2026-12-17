@@ -554,6 +554,11 @@ body.show-glow .glow{opacity:1}
 .vbtns{display:grid;gap:10px}
 .vacio .btn{width:100%}
 .btn.ghost{background:#ffffff14;color:var(--tx);border:1px solid var(--line);box-shadow:none}
+.addj{width:100%;margin:10px 0 14px;background:#ffb02014;border:1.5px dashed #ffb020;color:var(--ac);border-radius:16px;padding:14px;font:800 16px 'DM Sans',sans-serif;cursor:pointer}
+.addj:active{transform:scale(.97)}
+.chk2{display:flex;align-items:center;gap:10px;margin:18px 0 4px;font:700 16px 'DM Sans',sans-serif;color:var(--tx);cursor:pointer}
+.chk2 input{width:22px;height:22px;margin:0;padding:0;accent-color:#ffb020;flex:0 0 auto}
+.btn:disabled{opacity:.35;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -968,7 +973,8 @@ $("go").onclick=()=>{
     `:`
       <p class="tsub">Nombres o apodos de los jugadores, tal como se verán en la página</p>
       <div id="jugs">${d.jugs.map(j=>`<input class="jap" placeholder="Nombre o apodo" autocomplete="off" value="${esc(j)}">`).join("")}</div>
-      <button class="quitbtn" id="addj" type="button" style="margin:8px 0 12px">+ Agregar jugador</button>
+      <p class="tsub" style="margin:8px 0 0">¿Vienen más? Puedes anotar varios a la vez.</p>
+      <button class="addj" id="addj" type="button">+ Agregar otro jugador</button>
     `}
     ${t.reglas?`<div class="reglas" style="margin-top:6px"><b class="lbl">Observaciones:</b> ${esc(t.reglas)}</div>`:""}
     <button class="btn" id="rs" style="margin-top:14px">Continuar</button>
@@ -1035,17 +1041,19 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
   const oculto=cel.length>3?"•••• "+cel.slice(-3):"";
   $("form").innerHTML=`
     <div class="pinbox">
-      <span class="etq">Toma captura</span>
-      <p class="pinh">Captura esta pantalla con tu PIN</p>
+      <span class="etq">Guarda tu PIN</span>
+      <p class="pinh">Captura esta pantalla ahora</p>
       <div class="pin">${pin}</div>
-      <p class="tsub">Lo necesitas para quitar tu anotación con el botón "Quitar una anotación". Sin el PIN no podrás quitarla. Lo puedes usar hasta 3 horas antes del turno.</p>
+      <p class="tsub">Es tu única forma de quitar tu anotación. Sin el PIN no podrás hacerlo. Lo puedes usar hasta 3 horas antes del turno.</p>
     </div>
     <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
-      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"}<span class="cnt">${jugadores.length}</span></summary><div class="fbody"><div class="jlist">${jugadores.map(j=>`<div class="jug2">${esc(j)}</div>`).join("")}</div></div></details>
+      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"}<span class="cnt">${jugadores.length}</span></summary><div class="fbody"><div class="seats">${jugadores.map(j=>`<div class="seat occ"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(j)}</span></div>`).join("")}</div></div></details>
       <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
       <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>
-    <button class="btn" id="listo" style="margin-top:14px">Listo, ya tomé captura</button>`;
+    <label class="chk2"><input type="checkbox" id="capOk"><span>Ya tomé captura de mi PIN</span></label>
+    <button class="btn" id="listo" disabled>Listo</button>`;
+  $("capOk").onchange=()=>{$("listo").disabled=!$("capOk").checked};
   $("listo").onclick=()=>$("sheet").classList.remove("on");
   $("sheet").classList.add("on");$("bar").classList.remove("on");
 }
