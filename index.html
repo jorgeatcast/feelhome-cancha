@@ -307,6 +307,16 @@ body{overflow-x:clip}
 .lt-note{font-size:13px;margin:0 0 18px!important}
 .lista-teaser .btn{width:100%}
 </style>
+<script>
+/* Siempre empezar arriba: no saltar a reservar al entrar */
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+window.addEventListener("load",function(){
+  var h=document.documentElement,prev=h.style.scrollBehavior;
+  h.style.scrollBehavior="auto";window.scrollTo(0,0);
+  setTimeout(function(){h.style.scrollBehavior=prev},60);
+});
+</script>
 </head>
 <body>
 <div class="blob b1" aria-hidden="true"></div><div class="blob b2" aria-hidden="true"></div>
@@ -350,10 +360,10 @@ body{overflow-x:clip}
   <div class="lista-teaser gl rv">
     <span class="lt-tag">¿No tienes con quién jugar?</span>
     <h2>Anótate en nuestras listas</h2>
-    <p>Hay turnos abiertos donde se arman los partidos. Tú sumas a tu grupo, y la cancha se confirma cuando se llena.</p>
+    <p>La mayoría llega sola. Anótate tú, y el partido se arma con la gente que se suma.</p>
     <ol class="lt-steps">
       <li><b>1</b><span>Elige un turno abierto</span></li>
-      <li><b>2</b><span>Anota a tus jugadores</span></li>
+      <li><b>2</b><span>Anótate tú mismo</span></li>
       <li><b>3</b><span>Paga en la cancha</span></li>
     </ol>
     <div class="lt-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
