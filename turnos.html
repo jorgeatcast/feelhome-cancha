@@ -559,6 +559,11 @@ body.show-glow .glow{opacity:1}
 .chk2{display:flex;align-items:center;gap:10px;margin:18px 0 4px;font:700 16px 'DM Sans',sans-serif;color:var(--tx);cursor:pointer}
 .chk2 input{width:22px;height:22px;margin:0;padding:0;accent-color:#ffb020;flex:0 0 auto}
 .btn:disabled{opacity:.35;cursor:not-allowed}
+.enc{margin-top:12px;display:grid;gap:2px;border:1px solid #ffb02066;background:linear-gradient(135deg,#ffb02024,#ff6a3d10);border-radius:16px;padding:12px 14px}
+.enc small{font:700 11px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffb020}
+.enc b{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;color:#f4f7fb;line-height:1.1}
+.enc span{font-size:13px;color:#aebcd3}
+.encchip{display:inline-flex;align-items:center;border:1px solid #ffb02066;border-radius:99px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:#ffb020}
 </style>
 </head>
 <body>
@@ -707,7 +712,7 @@ function filaHTML(t){
   const apu=t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs. ${eq?"por equipo":"por jugador"}</span>`:"";
   return `<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
     <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
-    <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
+    <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}${t.encargado?`<span class="encchip">Encargado · ${esc(t.encargado)}</span>`:""}</span>
     <span class="f3">Más detalles ›</span>
   </button>`;
 }
@@ -860,6 +865,7 @@ function card(t,anot){
       <div class="stat"><small>Cuota</small><b>${cuota}<i>Bs.</i></b></div>
       ${ap?`<div class="stat"><small>Apuesta</small><b>${Number(t.monto_apuesta)}<i>Bs.</i></b></div>`:""}
     </div>
+    ${t.encargado?`<div class="enc"><small>Encargado</small><b>${esc(t.encargado)}</b><span>Cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
     <details class="lista"><summary>${equipos?"Equipos anotados":"Jugadores anotados"}<span class="cnt">${n}/${cap}</span></summary>
@@ -1051,6 +1057,7 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
       <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
       <p class="tsub">Celular registrado: ${esc(oculto)}</p>
     </div>
+    <div class="enc"><small>Encargado</small><b>${esc(anotador)}</b><span>Cobra y llama lista</span></div>
     <label class="chk2"><input type="checkbox" id="capOk"><span>Ya tomé captura de mi PIN</span></label>
     <button class="btn" id="listo" disabled>Listo</button>`;
   $("capOk").onchange=()=>{$("listo").disabled=!$("capOk").checked};

@@ -171,6 +171,11 @@ body.show-glow .glow{opacity:1}
 .periodo{display:flex;align-items:center;gap:10px;font:800 12px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:16px 2px 8px}
 .periodo::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffffff33,transparent)}
 .dia{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 8px;color:var(--tx);line-height:1}
+.enc{margin-top:12px;display:grid;gap:2px;border:1px solid #ffb02066;background:linear-gradient(135deg,#ffb02024,#ff6a3d10);border-radius:16px;padding:12px 14px}
+.enc small{font:700 11px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffb020}
+.enc b{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;color:#f4f7fb;line-height:1.1}
+.enc span{font-size:13px;color:#aebcd3}
+.encchip{display:inline-flex;align-items:center;border:1px solid #ffb02066;border-radius:99px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:#ffb020}
 </style>
 </head>
 <body>
@@ -412,7 +417,7 @@ async function load(){
       const div=document.createElement("div");div.className="card compact";
       div.innerHTML=`
         <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
-        <div class="sub">${n}/${cap} · ${esc(est)}</div>
+        <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(anot[n-1].anotador_nombre||"")}`:""}</div>
         <button class="verbtn" type="button">Ver detalles</button>`;
       div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
       list.append(div);
@@ -430,6 +435,7 @@ function abrirDetalle(t,anot,eq,cap){
     <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
     <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
+    ${anot.length?`<div class="enc"><small>Encargado</small><b>${esc(anot[anot.length-1].anotador_nombre||"")}</b><span>${esc(anot[anot.length-1].anotador_celular||"")} · cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <details class="fold"><summary>Anotados<span class="cnt">${anot.length}/${cap}</span></summary><div class="fbody"><div class="mlist">${filas}</div></div></details>
