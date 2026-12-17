@@ -175,7 +175,19 @@ body.show-glow .glow{opacity:1}
 .enc small{font:700 11px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffb020}
 .enc b{font:900 22px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;color:#f4f7fb;line-height:1.1}
 .enc span{font-size:13px;color:#aebcd3}
+.ast{font-size:12px;font-weight:700;margin-left:6px}
+.ast.paid{color:#ffb020}.ast.no{color:#ff6a7d}.ast.none{color:#aebcd3}
+.sancion{margin-top:12px;display:grid;gap:6px;border:1px dashed #ff6a7d;background:#ff3d5a14;border-radius:16px;padding:12px 14px}
+.sancion small{font:700 11px 'DM Sans',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ff9aa8}
+.sancion .sj{display:grid;gap:2px}.sancion .sj b{font-size:15px}.sancion .sj span{font-size:13px;color:#aebcd3}
 .encchip{display:inline-flex;align-items:center;border:1px solid #ffb02066;border-radius:99px;padding:4px 10px;font:700 12px 'DM Sans',sans-serif;color:#ffb020}
+/* ===== fluidez: sin desenfoques en tarjetas ni animaciones de sombra en bucle ===== */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.overlay,.topbar{-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+.btn,.pinbox,.route{animation:none!important}
+.blob,.glow{animation:none!important}
+.blob{opacity:1!important}
+section{content-visibility:auto;contain-intrinsic-size:auto 600px}
 </style>
 </head>
 <body>
@@ -417,7 +429,7 @@ async function load(){
       const div=document.createElement("div");div.className="card compact";
       div.innerHTML=`
         <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
-        <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(anot[n-1].anotador_nombre||"")}`:""}</div>
+        <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(anot[n-1].anotador_nombre||"")}`:""}${anot.some(a=>a.asistio===false)?` · No llegaron: ${anot.filter(a=>a.asistio===false).length}`:""}</div>
         <button class="verbtn" type="button">Ver detalles</button>`;
       div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
       list.append(div);
@@ -427,7 +439,7 @@ async function load(){
 
 function abrirDetalle(t,anot,eq,cap){
   const cuota=cuotaDeTurno(t);
-  const filas=anot.map(a=>`<div class="jug"><div class="jtop"><b>${a.posicion}. ${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><button class="quitA" data-quit="${a.id}">Quitar</button></div><div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em></div></div>`).join("")||'<p class="sub">Sin anotados todavía.</p>';
+  const filas=anot.map(a=>`<div class="jug"><div class="jtop"><b>${a.posicion}. ${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><button class="quitA" data-quit="${a.id}">Quitar</button></div><div><em>Anotó: ${esc(a.anotador_nombre)} · ${esc(a.anotador_celular)}</em><span class="ast ${a.asistio===true?"paid":a.asistio===false?"no":"none"}">${a.asistio===true?"Llegó y pagó":a.asistio===false?"No llegó":"Sin marcar"}</span></div></div>`).join("")||'<p class="sub">Sin anotados todavía.</p>';
   const ov=document.createElement("div");ov.className="overlay";
   const abierto=t.estado==="abierto";
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true" style="position:relative">
@@ -439,6 +451,7 @@ function abrirDetalle(t,anot,eq,cap){
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <details class="fold"><summary>Anotados<span class="cnt">${anot.length}/${cap}</span></summary><div class="fbody"><div class="mlist">${filas}</div></div></details>
+    ${anot.some(a=>a.asistio===false)?`<div class="sancion"><small>Sanciones · no llegaron</small>${anot.filter(a=>a.asistio===false).map(a=>`<div class="sj"><b>${esc(eq?(a.equipo||a.jugador_nombre):(a.jugador_nombre||""))}</b><span>Anotó: ${esc(a.anotador_nombre||"")} · ${esc(a.anotador_celular||"")}</span></div>`).join("")}</div>`:""}
     <div class="mbtns1">
       ${abierto?'<button class="mb mok danger" data-act="cancel">Cancelar lista</button>':'<button class="mb mok" data-act="reabrir">Volver a abrir</button><button class="mb mok danger" data-act="borrar">Eliminar definitivamente</button>'}
       <button class="mb mcancel" data-act="close">Cerrar</button>

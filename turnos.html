@@ -572,6 +572,17 @@ body.show-glow .glow{opacity:1}
 .blob{opacity:1!important}
 section{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .fila,.card,.seat,.pcell,.obs,.reglas,.grupo,.vacio,.enc,.lista-teaser{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.encbtn{background:#ffffff14;border:1px solid #ffb02088;color:#ffb020;border-radius:999px;padding:8px 14px;font:700 13px 'DM Sans',sans-serif;cursor:pointer}
+.pick{display:grid;gap:8px;margin-top:12px}
+.pick button{text-align:left}
+.seat.paid{background:linear-gradient(160deg,#ffb02059,#ffb02014)!important;border-color:#ffb020!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 16px #ffb02033!important}
+.seat.paid span,.seat.paid small{color:#fff!important}
+.seat.noshow{background:#ff3d5a1a!important;border:1px dashed #ff6a7d!important;box-shadow:none!important}
+.seat.noshow span,.seat.noshow small{color:#ffb3bd!important}
+.seat.callable{cursor:pointer}
+.seat .sst{font:700 11px 'DM Sans',sans-serif;font-style:normal;color:#ffd68a;letter-spacing:.04em}
+.callhint{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -588,7 +599,7 @@ section{content-visibility:auto;contain-intrinsic-size:auto 600px}
 <div class="mqw" aria-hidden="true"><div class="mq" id="mq"></div></div>
 <main>
 <section>
-  <h2 class="rv">Turnos abiertos</h2>
+  <div class="lhead"><h2 class="rv">Turnos abiertos</h2><button id="soyEnc" class="encbtn" type="button">Soy encargado</button></div>
   <div id="dias" class="days" hidden></div>
   <div id="list"></div>
 </section>
@@ -678,6 +689,7 @@ function estadoDe(t,n){
   const now=new Date(),ini=new Date(t.inicio),fin=new Date(ini.getTime()+t.horas*3600000);
   const eq=t.tipo==="equipos",cap=capDe(t),meta=eq?2:10;
   if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false,corto:"Cancelado"};
+  if(now>=fin)return{k:"bad",txt:"Ya se jugó",open:false,corto:"Ya se jugó"};
   if(t.bloqueado){
     if(now>=fin)return{k:"bad",txt:"Terminado",open:false,corto:"Terminado"};
     if(now>=ini)return{k:"ok",txt:"Jugando ahora",open:false,corto:"Jugando"};
@@ -804,6 +816,25 @@ function pintarLista(){
   upd();
 }
 let LAST_SIG=null;
+function soyEncargado(){
+  const hoy=turnos.filter(t=>!ESTADO[t.estado]&&new Date()<new Date(new Date(t.inicio).getTime()+t.horas*3600000));
+  const ov=document.createElement("div");ov.className="overlay";
+  const items=hoy.length
+    ? hoy.map(t=>`<button class="btn ghost" type="button" data-id="${t.id}">${esc(diaCorto(t.inicio))} · ${esc(rango(t))}</button>`).join("")
+    : '<p class="mtxt">No hay listas para llamar ahora.</p>';
+  ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
+    <h3 class="mt">Llamar lista</h3>
+    <p class="mtxt">Elige el turno y toca cada jugador para marcar si llegó y pagó.</p>
+    <div class="pick">${items}</div>
+    <div class="mbtns"><button class="mb mcancel" type="button">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const close=()=>ov.remove();
+  ov.querySelector(".mcancel").onclick=close;
+  ov.addEventListener("click",e=>{if(e.target===ov)close();const b=e.target.closest("[data-id]");if(b){close();abrirDetalle(+b.dataset.id)}});
+}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#soyEnc"))soyEncargado()});
+
 function vacioHTML(){
   return `<div class="vacio gl rv">
     <span class="lt-tag">Feel Home Cancha</span>
@@ -854,11 +885,16 @@ function card(t,anot){
   const el=document.createElement("div");
   el.className="turn card gl rv"+(sel===t.id?" on":"");
   const seats=[];
+  const fin=new Date(ini.getTime()+t.horas*3600000);
+  const llama=now<fin&&!ESTADO[t.estado];
   for(let p=1;p<=cap;p++){
     const a=anot.find(x=>x.posicion===p);
     const lbl=String(p).padStart(2,"0");
-    seats.push(a?`<div class="seat occ"><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small></div>`
-                 :`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);
+    if(!a){seats.push(`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);continue}
+    const sv=a.asistio===true?1:a.asistio===false?2:0;
+    const cls=sv===1?" paid":sv===2?" noshow":"";
+    const lab=sv===1?"Pagó":sv===2?"No llegó":"";
+    seats.push(`<div class="seat occ${cls}${llama?" callable":""}"${llama?` data-aid="${a.id}" data-st="${sv}"`:""}><span>${equipos?"E"+p:lbl}</span><small>${esc(a.nombre)}</small>${lab?`<em class="sst">${lab}</em>`:""}</div>`);
   }
   const puedeQuitar=!ESTADO[t.estado]&&t.estado==="abierto"&&now<ini&&n>0;
   const pct=Math.round(n/cap*100);
@@ -881,10 +917,27 @@ function card(t,anot){
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
     <details class="lista"><summary>${equipos?"Equipos anotados":"Jugadores anotados"}<span class="cnt">${n}/${cap}</span></summary>
       <div class="fbody">
+        ${llama?'<p class="callhint">Llamar lista: toca un jugador. 1 toque = llegó y pagó · 2 toques = no llegó · 3 toques = sin marcar.</p>':""}
         <div class="seats">${seats.join("")}</div>
         ${quitHTML}
       </div>
     </details>`;
+  el.querySelectorAll(".seat.callable").forEach(s=>s.onclick=async e=>{
+    e.stopPropagation();
+    const next=(+s.dataset.st+1)%3, vino=next===0?null:next===1;
+    s.style.opacity=".6";
+    try{await rpc("marcar_asistencia",{p_turno:t.id,p_anotado:+s.dataset.aid,p_vino:vino})}
+    catch(err){s.style.opacity="";msg(err.message);return}
+    s.style.opacity="";
+    s.dataset.st=next;
+    const a=(ANOT[t.id]||[]).find(x=>x.id===+s.dataset.aid);if(a)a.asistio=vino;
+    s.classList.toggle("paid",vino===true);
+    s.classList.toggle("noshow",vino===false);
+    let em=s.querySelector(".sst");
+    const lab=vino===true?"Pagó":vino===false?"No llegó":"";
+    if(!lab){if(em)em.remove()}
+    else{if(!em){em=document.createElement("em");em.className="sst";s.append(em)}em.textContent=lab}
+  });
   const gb=el.querySelector(".go-card");
   if(gb)gb.onclick=()=>{sel=t.id;document.querySelectorAll(".overlay").forEach(o=>o.remove());$("go").onclick()};
   const q=el.querySelector(".quitbtn");
