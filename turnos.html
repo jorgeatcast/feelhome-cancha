@@ -574,14 +574,7 @@ body.show-glow .glow{opacity:1}
   <div id="dias" class="days" hidden></div>
   <div id="list"></div>
 </section>
-<section>
-  <div class="grupo gl rv">
-    <span class="lt-tag">La familia Feel Home</span>
-    <h2>Únete a nuestro grupo</h2>
-    <p>Ahí te enteras de las listas nuevas y conoces a quienes juegan en la cancha.</p>
-    <a class="btn" href="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI" target="_blank" rel="noopener">Unirme al grupo de WhatsApp</a>
-  </div>
-</section>
+<div id="grupo"></div>
 <section>
   <h2 class="rv">Síguenos</h2>
   <div class="igcard gl rv">
@@ -794,23 +787,32 @@ function pintarLista(){
 }
 function vacioHTML(){
   return `<div class="vacio gl rv">
-    <span class="lt-tag">Próximas listas</span>
-    <h3>Aún no se publicaron listas</h3>
-    <p>Cuando salga la primera, la vas a ver aquí. Mientras tanto, únete a nuestro grupo de WhatsApp para enterarte cuando se publiquen.</p>
+    <span class="lt-tag">La familia Feel Home</span>
+    <h3>No hay listas por ahora</h3>
+    <p>Pero puedes unirte al grupo de WhatsApp de la familia y estar al tanto de las próximas.</p>
     <div class="vbtns">
       <a class="btn" href="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI" target="_blank" rel="noopener">Unirme al grupo de WhatsApp</a>
       <a class="btn ghost" href="index.html#reservar">Reservar mi horario</a>
     </div>
   </div>`;
 }
+function grupoHTML(){
+  return `<section><div class="grupo gl rv">
+    <span class="lt-tag">Grupo informativo</span>
+    <h2>Únete a nuestro grupo de WhatsApp</h2>
+    <p>Ahí se publica la información de la cancha y de las listas nuevas.</p>
+    <a class="btn" href="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI" target="_blank" rel="noopener">Unirme al grupo de WhatsApp</a>
+  </div></section>`;
+}
 async function loadTurnos(){
   const desde=new Date(Date.now()-86400000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
-  if(!turnos.length){$("dias").hidden=true;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
+  if(!turnos.length){$("dias").hidden=true;$("grupo").innerHTML="";box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
   drawDias();
   pintarLista();
+  $("grupo").innerHTML=grupoHTML();
   box.onclick=e=>{
     const c=e.target.closest(".fila.cancel");
     if(c){abrirCancelado(turnos.find(x=>x.id===+c.dataset.cid));return}
