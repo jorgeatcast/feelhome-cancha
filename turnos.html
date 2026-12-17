@@ -558,6 +558,7 @@ body.show-glow .glow{opacity:1}
 <main>
 <section>
   <h2 class="rv">Turnos abiertos</h2>
+  <div id="dias" class="days" hidden></div>
   <div id="list"></div>
 </section>
 <footer>
@@ -610,7 +611,7 @@ async function rpc(fn,body){
 }
 function estadoDe(t,n){
   const now=new Date(),ini=new Date(t.inicio),fin=new Date(ini.getTime()+t.horas*3600000);
-  const eq=t.tipo==="equipos",cap=capDe(t),meta=eq?t.max_equipos:10;
+  const eq=t.tipo==="equipos",cap=capDe(t),meta=eq?2:10;
   if(ESTADO[t.estado])return{k:"bad",txt:ESTADO[t.estado][1],open:false,corto:"Cancelado"};
   if(t.bloqueado){
     if(now>=fin)return{k:"bad",txt:"Terminado",open:false,corto:"Terminado"};
@@ -657,9 +658,9 @@ function filaHTML(t){
     <span class="f3">Más detalles ›</span>
   </button>`;
 }
-function renderResumen(){
+function renderResumen(lista=turnos){
   const dias=[];
-  for(const t of turnos){
+  for(const t of lista){
     const dia=diaLargo(t.inicio);
     let g=dias[dias.length-1];
     if(!g||g.dia!==dia){g={dia,items:[]};dias.push(g)}
@@ -708,13 +709,43 @@ function abrirDetalle(id){
   ov.querySelector(".cerrar-det").onclick=close;
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
 }
+const DIAS_C=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MESES_C=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+let diaSel=null;
+const keyDia=x=>lpDate(x).toISOString().slice(0,10);
+function diasAbiertos(){
+  const now=new Date(),ks=[];
+  for(const t of turnos){
+    if(ESTADO[t.estado]||new Date(t.inicio)<=now)continue;
+    const k=keyDia(t.inicio);if(!ks.includes(k))ks.push(k);
+  }
+  return ks.sort();
+}
+function drawDias(){
+  const box=$("dias"),ds=diasAbiertos();
+  if(!ds.length){box.hidden=true;box.innerHTML="";diaSel=null;return}
+  if(!ds.includes(diaSel))diaSel=ds[0];
+  box.hidden=false;box.innerHTML="";
+  for(const k of ds){
+    const d=new Date(k+"T12:00:00Z"),b=document.createElement("button");
+    b.type="button";b.className="d"+(k===diaSel?" on":"");
+    b.innerHTML=`${DIAS_C[d.getUTCDay()]}<b>${d.getUTCDate()}</b>${MESES_C[d.getUTCMonth()]}`;
+    b.onclick=()=>{diaSel=k;drawDias();pintarLista()};
+    box.append(b);
+  }
+}
+function pintarLista(){
+  $("list").innerHTML=renderResumen(turnos.filter(t=>keyDia(t.inicio)===diaSel));
+  document.querySelectorAll("#list .rv").forEach(el=>io.observe(el));
+  upd();
+}
 async function loadTurnos(){
   const desde=new Date(Date.now()-86400000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
-  if(!turnos.length){box.innerHTML='<div class="card gl"><p>No hay turnos abiertos por ahora.</p></div>';upd();return}
+  if(!turnos.length){$("dias").hidden=true;box.innerHTML='<div class="card gl"><p>No hay turnos abiertos por ahora.</p></div>';upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
-  box.innerHTML=renderResumen();
+  drawDias();
+  pintarLista();
   box.onclick=e=>{
     const c=e.target.closest(".fila.cancel");
     if(c){abrirCancelado(turnos.find(x=>x.id===+c.dataset.cid));return}
