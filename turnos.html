@@ -807,7 +807,7 @@ async function loadTurnos(){
   const desde=new Date(Date.now()-86400000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
-  if(!turnos.length){$("dias").hidden=true;box.innerHTML=vacioHTML();upd();return}
+  if(!turnos.length){$("dias").hidden=true;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
   drawDias();
   pintarLista();
