@@ -647,6 +647,13 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
 .igcard.in .ft{animation:brotar .6s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.25s + var(--i)*110ms)}
 .quieto,.quieto *,.quieto *::before,.quieto *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,body .glow,body .glow.g2{animation:none!important}.js .com .rv,.js section.com .rv{transform:none}}
+/* resumen al anotarse: el PIN manda, con aire alrededor */
+.rsm .pinbox{padding:30px 18px 26px;margin:6px 0 30px}
+.rsm .pinbox .pin{font-size:76px;margin:16px 0 14px}
+.rsm .pinbox .tsub{max-width:300px;margin:0 auto}
+.rsm-lista{margin:0}
+.rsm-dato{margin:14px 2px 0;font-size:14px;color:var(--mut);text-align:center}
+.rsm-chk{margin:30px 0 12px}
 </style>
 </head>
 <body>
@@ -1102,7 +1109,7 @@ function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",pelig
 function mostrarMenuQuitar(t,pin,lista){
   const bloqueado=new Date()>=new Date(new Date(t.inicio).getTime()-3*3600000);
   const sel=new Set();
-  $("shT").textContent="Desanotar";
+  $("shT").textContent="Desanotar";$("form").className="";
   $("sum").textContent="";
   $("form").innerHTML=`
     <p class="tsub">${bloqueado?"Ya no se pueden quitar anotaciones (faltan menos de 3 horas para el turno).":"Toca el nombre de quien quieres desanotar. Puedes tocar varios."}</p>
@@ -1139,7 +1146,7 @@ function filaJugador(i){
 
 let DRAFT=null;
 $("go").onclick=()=>{
-  $("shT").textContent="Anótate";
+  $("shT").textContent="Anótate";$("form").className="";
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
   const eq=t.tipo==="equipos";
@@ -1164,6 +1171,7 @@ $("go").onclick=()=>{
   $("sheet").classList.add("on");
 };
 function paso2(t,eq){
+  $("form").className="";
   let jugadores;
   if(eq){
     const e=$("eq").value.trim().replace(/\s+/g," ");
@@ -1219,6 +1227,7 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
   $("shT").textContent="Anótate";
   $("sum").textContent="";
   const oculto=cel.length>3?"•••• "+cel.slice(-3):"";
+  $("form").className="rsm";
   $("form").innerHTML=`
     <div class="pinbox">
       <span class="etq">Guarda tu PIN</span>
@@ -1226,13 +1235,9 @@ function mostrarResumen(t,eq,anotador,cel,jugadores,pin){
       <div class="pin">${pin}</div>
       <p class="tsub">Es tu única forma de quitar tu anotación. Sin el PIN no podrás hacerlo. Lo puedes usar hasta 3 horas antes del turno.</p>
     </div>
-    <div class="gl" style="border-radius:22px;padding:16px;margin-bottom:12px">
-      <details class="lista"><summary>Ver ${eq?"equipo":"jugadores anotados"}<span class="cnt">${jugadores.length}</span></summary><div class="fbody"><div class="seats">${jugadores.map(j=>`<div class="seat occ"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(j)}</span></div>`).join("")}</div></div></details>
-      <p class="tsub" style="margin-top:8px">${esc(fmt(t.inicio))}</p>
-      <p class="tsub">Celular registrado: ${esc(oculto)}</p>
-    </div>
-    <div class="enc"><small>Encargado</small><b>${esc(anotador)}</b><span>Cobra y llama lista</span></div>
-    <label class="chk2"><input type="checkbox" id="capOk"><span>Ya tomé captura de mi PIN</span></label>
+    <details class="lista rsm-lista"><summary>Ver ${eq?"equipo":"jugadores anotados"}<span class="cnt">${jugadores.length}</span></summary><div class="fbody"><div class="seats">${jugadores.map(j=>`<div class="seat occ"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">${esc(j)}</span></div>`).join("")}</div></div></details>
+    <p class="rsm-dato">${esc(fmt(t.inicio))}${oculto?` · Cel. ${esc(oculto)}`:""}</p>
+    <label class="chk2 rsm-chk"><input type="checkbox" id="capOk"><span>Ya tomé captura de mi PIN</span></label>
     <button class="btn" id="listo" disabled>Listo</button>`;
   $("capOk").onchange=()=>{$("listo").disabled=!$("capOk").checked};
   $("listo").onclick=()=>$("sheet").classList.remove("on");

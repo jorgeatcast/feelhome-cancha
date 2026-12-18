@@ -188,6 +188,29 @@ body.show-glow .glow{opacity:1}
 .blob,.glow{animation:none!important}
 .blob{opacity:1!important}
 section{content-visibility:auto;contain-intrinsic-size:auto 600px}
+/* cabezal pegado arriba */
+body{padding-top:0}
+.topbar{margin:0 -16px 16px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;border-top:0}
+/* avisos en ventana: éxito y error */
+#msg,#okm{display:none}
+.aviso-box{text-align:center;padding:28px 22px 22px}
+.aviso-ic{width:68px;height:68px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;animation:icPop .55s cubic-bezier(.3,1.5,.5,1) .1s both}
+.aviso-ic svg{width:34px;height:34px;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.aviso-ic path{stroke-dasharray:60;stroke-dashoffset:60;animation:icDraw .45s ease-out .4s forwards}
+.aviso-ok .aviso-ic{background:linear-gradient(135deg,#3ddc84,#1fae63);box-shadow:0 10px 30px #3ddc8455}
+.aviso-ok .aviso-ic svg{stroke:#0d1626}
+.aviso-err .aviso-ic{background:linear-gradient(135deg,#ff6b6b,#c0392b);box-shadow:0 10px 30px #ff6b6b55}
+.aviso-err .aviso-ic svg{stroke:#fff}
+.aviso-box .mt{margin-bottom:8px}
+.aviso-box .mtxt{margin-bottom:20px}
+.aviso-box .mb{width:100%}
+.resumen{display:grid;gap:8px;margin:4px 0 6px;text-align:left}
+.resumen div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:#ffffff0d;border:1px solid #ffffff1f;font-size:14px}
+.resumen span{color:var(--mut)}
+.resumen b{color:var(--tx);text-align:right}
+@keyframes icPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes icDraw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.aviso-ic,.aviso-ic path{animation:none;stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -258,8 +281,26 @@ async function token(){
   save(await r.json());return sess.access;
 }
 async function H(extra){return {apikey:PK,Authorization:"Bearer "+(await token()),"Content-Type":"application/json",...(extra||{})}}
-function msg(t){$("okm").textContent="";$("msg").textContent=t}
-function okm(t){$("msg").textContent="";$("okm").textContent=t}
+/* ventanas de aviso: éxito (verde) o error (rojo), con un solo botón */
+function aviso(ok,titulo,texto){
+  return new Promise(res=>{
+    document.querySelectorAll(".overlay.aviso").forEach(o=>o.remove());
+    const ov=document.createElement("div");ov.className="overlay aviso";
+    const ic=ok?'<path d="M9 18.5l6 6 12-13"/>':'<path d="M11 11l14 14M25 11L11 25"/>';
+    ov.innerHTML=`<div class="modalbox aviso-box ${ok?"aviso-ok":"aviso-err"}" role="alertdialog" aria-modal="true">
+      <div class="aviso-ic"><svg viewBox="0 0 36 36">${ic}</svg></div>
+      <h3 class="mt">${esc(titulo)}</h3>
+      ${texto?`<p class="mtxt">${esc(texto)}</p>`:""}
+      <button class="mb ${ok?"mok":"mcancel"}" type="button">${ok?"Listo":"Entendido"}</button>
+    </div>`;
+    document.body.appendChild(ov);
+    const b=ov.querySelector("button"),close=()=>{ov.remove();res()};
+    b.onclick=close;b.focus();
+    ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  });
+}
+function msg(t){aviso(false,"No se pudo",t)}
+function okm(titulo,texto){aviso(true,titulo,texto)}
 
 async function login(){
   $("lmsg").textContent="";
@@ -474,7 +515,16 @@ async function crear(){
   if(!f){msg("Elige la fecha.");return}
   if(h==null){msg("Elige una hora para el turno.");return}
   if(apuestaF&&!(montoF>0)){msg(tipo==="equipos"?"Escribe el monto de apuesta por equipo.":"Escribe el monto de apuesta por jugador.");return}
-  const tot=totalCancha(h,d);
+  const tot=totalCancha(h,d),eqT=tipo==="equipos";
+  const conf=await dialogo({titulo:"¿Crear este turno?",html:`<div class="resumen">
+    <div><span>Tipo</span><b>${eqT?"Equipos":"Individual"}</b></div>
+    <div><span>Fecha</span><b>${esc(diaTxt(f))}</b></div>
+    <div><span>Horario</span><b>${hTxt(h)} – ${hTxt((h+d)%24)} · ${d} h</b></div>
+    <div><span>${eqT?"Equipos":"Jugadores"}</span><b>${eqT?e:j}</b></div>
+    <div><span>Cuota por ${eqT?"equipo":"jugador"}</span><b>${eqT?cuotaEquipo(tot,e):cuotaIndiv(tot,j)} Bs.</b></div>
+    <div><span>Apuesta</span><b>${apuestaF?`${montoF} Bs. por ${eqT?"equipo":"jugador"}`:"Sin apuesta"}</b></div>
+  </div>`,ok:"Sí, crear",cancel:"Revisar"});
+  if(!conf)return;
   const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,apuesta:apuestaF,monto_apuesta:apuestaF?montoF:null,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot,e):cuotaIndiv(tot,j),max_jugadores:tipo==="equipos"?15:j};
   if(tipo==="equipos")body.max_equipos=e;
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
@@ -485,7 +535,7 @@ async function crear(){
     msg(m);return;
   }
   $("freglas").value="";
-  okm("Turno creado.");load();
+  okm("Turno creado con éxito",`${diaTxt(f)} · ${hTxt(h)} – ${hTxt((h+d)%24)}. Ya se ve en la página de turnos.`);load();
 }
 
 function horaLP(iso){return new Date(new Date(iso).getTime()-4*3600000)}
@@ -530,6 +580,7 @@ function abrirEditar(t,nAnot){
     if(eq&&maxE<nAnot){err(`Ya hay ${nAnot} equipos anotados; el número no puede ser menor.`);return}
     if(!eq&&cur.j<nAnot){err(`Ya hay ${nAnot} jugadores anotados; el número no puede ser menor.`);return}
     if(apE&&!(monE>0)){err(`Escribe el monto de apuesta por ${quien}.`);return}
+    if(!(await dialogo({titulo:"¿Guardar los cambios?",texto:nAnot?`Esta lista ya tiene ${nAnot} anotado${nAnot===1?"":"s"}. Verán el turno con los datos nuevos.`:"El turno se actualizará con los datos nuevos.",ok:"Sí, guardar",cancel:"Revisar"})))return;
     const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_total:tot,p_cuota:eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j),p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
     const r=await fetch(SB+"/rest/v1/rpc/editar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(payload)});
     if(!r.ok){
@@ -538,8 +589,11 @@ function abrirEditar(t,nAnot){
       err(m);return;
     }
     const extra=eq?{}:{max_jugadores:cur.j};
-    await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null,...extra})});
-    close();okm("Turno actualizado.");load();
+    const r2=await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null,...extra})});
+    close();
+    if(!r2.ok)msg("Se guardó el horario, pero no la apuesta ni el número de jugadores. Intenta editar de nuevo.");
+    else okm("Turno editado con éxito",`${diaTxt(cur.f)} · ${hTxt(cur.h)} – ${hTxt((cur.h+cur.d)%24)}.`);
+    load();
   };
 }
 
@@ -547,15 +601,15 @@ async function quitarAnotado(id){
   if(!(await dialogo({titulo:"Quitar anotación",texto:"¿Seguro que quieres quitar a esta persona de la lista?",ok:"Sí, quitar",peligro:true})))return;
   const r=await fetch(SB+"/rest/v1/anotados?id=eq."+id,{method:"DELETE",headers:{...(await H()),Prefer:"return=minimal"}});
   if(!r.ok){msg("No se pudo quitar.");return}
-  okm("Anotación quitada.");load();
+  okm("Anotación quitada con éxito","Su lugar ya quedó libre en la lista.");load();
 }
 
-function dialogo({titulo,texto="",campos=[],ok="Aceptar",cancel="Cancelar",peligro=false}){
+function dialogo({titulo,texto="",html="",campos=[],ok="Aceptar",cancel="Cancelar",peligro=false}){
   return new Promise(res=>{
     const ov=document.createElement("div");ov.className="overlay";
     ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
       <h3 class="mt">${esc(titulo)}</h3>
-      ${texto?`<p class="mtxt">${esc(texto)}</p>`:""}
+      ${texto?`<p class="mtxt">${esc(texto)}</p>`:""}${html}
       ${campos.map((c,i)=>`<input class="mi" data-i="${i}" placeholder="${esc(c.placeholder||"")}" inputmode="${c.inputmode||"text"}" maxlength="${c.max||60}" autocomplete="off">`).join("")}
       <div class="mbtns"><button class="mb mcancel" type="button">${esc(cancel)}</button><button class="mb mok${peligro?" danger":""}" type="button">${esc(ok)}</button></div>
     </div>`;
@@ -580,14 +634,14 @@ async function borrarTurno(id){
   if(!ok)return;
   const r=await fetch(SB+"/rest/v1/rpc/borrar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id})});
   if(!r.ok){let m="No se pudo borrar.";try{const j=await r.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
-  okm("Turno borrado.");load();
+  okm("Turno eliminado con éxito","Ya no aparece en la página de turnos.");load();
 }
 async function reabrir(id){
   const r=await dialogo({titulo:"Volver a abrir lista",texto:"La lista volverá a estar abierta para los jugadores. Solo se puede si ese horario no tiene reservas de clientes ni otra lista.",ok:"Volver a abrir",cancel:"No"});
   if(!r)return;
   const rr=await fetch(SB+"/rest/v1/rpc/reabrir_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id})});
   if(!rr.ok){let m="No se pudo volver a abrir.";try{const j=await rr.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
-  okm("Lista abierta de nuevo.");load();
+  okm("Lista abierta con éxito","Los jugadores ya pueden anotarse de nuevo.");load();
 }
 
 async function cancelar(id){
@@ -595,7 +649,7 @@ async function cancelar(id){
   if(!r)return;
   const rr=await fetch(SB+"/rest/v1/rpc/cancelar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({p_id:id,p_motivo:r[0]})});
   if(!rr.ok){let m="No se pudo cancelar.";try{const j=await rr.json();if(j&&j.message)m=j.message}catch(e){}msg(m);return}
-  okm("Turno cancelado. Los jugadores ya ven el motivo.");load();
+  okm("Turno cancelado con éxito",r[0]?"Los jugadores ya ven el motivo en la página.":"Los jugadores ya lo ven como cancelado.");load();
 }
 
 $("ln").onclick=login;
@@ -607,6 +661,7 @@ $("tI").onclick=()=>setTipo("individual");
 $("tE").onclick=()=>setTipo("equipos");
 selState.f=horasDisp(hoyStr()).length?hoyStr():diaSuma(hoyStr(),1);
 selState.h=horasDisp(selState.f)[0]??null;
+renderApuestaF();
 montarSelector();
 if(sess)show();else $("login").hidden=false;
 </script>
