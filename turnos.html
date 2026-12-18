@@ -853,11 +853,13 @@ function abrirDetalle(id){
 const DIAS_C=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MESES_C=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 let diaSel=null;
 const keyDia=x=>lpDate(x).toISOString().slice(0,10);
+/* Un día se sigue mostrando, con todos sus turnos, hasta la 1:00 de la madrugada del día siguiente (hora de Bolivia). */
+const finDia=k=>Date.parse(k+"T00:00:00Z")+(24+1+4)*3600000;
 function diasAbiertos(){
-  const now=new Date(),ks=[];
+  const now=Date.now(),ks=[];
   for(const t of turnos){
-    if(ESTADO[t.estado]||new Date(t.inicio)<=now)continue;
-    const k=keyDia(t.inicio);if(!ks.includes(k))ks.push(k);
+    const k=keyDia(t.inicio);
+    if(now<finDia(k)&&!ks.includes(k))ks.push(k);
   }
   return ks.sort();
 }
@@ -988,12 +990,12 @@ function grupoHTML(){
   </div></section>`;
 }
 async function loadTurnos(){
-  const desde=new Date(Date.now()-86400000).toISOString();
+  const desde=new Date(Date.now()-30*3600000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
-  if(!turnos.length){$("dias").hidden=true;$("grupo").innerHTML="";const vd=$("diarow").querySelector(".dia");if(vd)vd.remove();LAST_SIG=null;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
+  if(!diasAbiertos().length){$("dias").hidden=true;$("grupo").innerHTML="";const vd=$("diarow").querySelector(".dia");if(vd)vd.remove();LAST_SIG=null;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
-  const sig=JSON.stringify([turnos,ANOT]);
+  const sig=JSON.stringify([turnos,ANOT,diasAbiertos()]);
   if(sig===LAST_SIG){upd();return}
   LAST_SIG=sig;
   drawDias();
