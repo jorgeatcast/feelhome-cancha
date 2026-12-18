@@ -211,6 +211,15 @@ body{padding-top:0}
 @keyframes icPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
 @keyframes icDraw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.aviso-ic,.aviso-ic path{animation:none;stroke-dashoffset:0}}
+/* historial ordenado por fecha, con mañana, tarde y noche */
+.bloque{margin:28px 0 4px;font-size:15px;letter-spacing:.14em;color:var(--ac)}
+.gdia{content-visibility:visible}
+.gdia .dia{position:sticky;top:54px;z-index:5;display:flex;align-items:center;gap:10px;margin:14px -16px 4px;padding:12px 16px 10px;background:#0d1626f0;border-bottom:1px solid #ffffff1f;font-size:22px}
+
+.gdia .dia .hoy{font:800 11px 'DM Sans',sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:#0d1626;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:99px;padding:4px 10px}
+.gdia .periodo{margin:14px 2px 6px}
+.gdia .card{margin:8px 0}
+.crow b{font-size:17px}
 </style>
 </head>
 <body>
@@ -436,46 +445,57 @@ function calcCuota(){
   $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot,e))} Bs.`:`Cuota por jugador: ${money(cuotaIndiv(tot,j))} Bs. (${j} jugadores)`;
 }
 
+const rangoTxt=t=>{const h0=horaLP(t.inicio).getUTCHours();return `${hTxt(h0)} – ${hTxt((h0+t.horas)%24)}`};
 function periodoDe(t){const h=horaLP(t.inicio).getUTCHours();return h<12?"Mañana":h<18?"Tarde":"Noche"}
 async function load(){
-  const r=await fetch(SB+"/rest/v1/turnos?select=*&order=inicio.desc&limit=40",{headers:await H()});
+  // solo la última semana y lo que viene (lo más viejo se borra solo en la base de datos)
+  const desde=new Date(Date.now()-7*86400000).toISOString();
+  const r=await fetch(SB+"/rest/v1/turnos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc&limit=500",{headers:await H()});
   if(!r.ok){logout();return}
   const turnos=await r.json();
   await cargarOcupacion();
   montarSelector();
   const list=$("list");list.innerHTML="";
   if(!turnos.length){list.innerHTML="<p>No hay turnos creados.</p>";return}
+  // anotados de todas las listas en una sola consulta (más rápido)
   const ANOTM={};
-  for(const t of turnos){
-    const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=eq."+t.id+"&order=posicion.asc",{headers:await H()});
-    ANOTM[t.id]=ar.ok?await ar.json():[];
-  }
-  const dias=[];
-  for(const t of turnos){
-    const f=horaLP(t.inicio).toISOString().slice(0,10);
-    let g=dias[dias.length-1];
-    if(!g||g.f!==f){g={f,items:[]};dias.push(g)}
-    g.items.push(t);
-  }
-  for(const g of dias){
-    g.items.sort((x,y)=>new Date(x.inicio)-new Date(y.inicio));
-    const h3=document.createElement("h3");h3.className="dia";h3.textContent=diaTxt(g.f);list.append(h3);
-    const varios=new Set(g.items.map(periodoDe)).size>1;
+  for(const t of turnos)ANOTM[t.id]=[];
+  const ar=await fetch(SB+"/rest/v1/anotados?select=*&turno_id=in.("+turnos.map(t=>t.id).join(",")+")&order=posicion.asc",{headers:await H()});
+  if(ar.ok)for(const a of await ar.json())(ANOTM[a.turno_id]||=[]).push(a);
+  const porDia={};
+  for(const t of turnos){const f=horaLP(t.inicio).toISOString().slice(0,10);(porDia[f]||=[]).push(t)}
+  const hoy=hoyStr(),fechas=Object.keys(porDia);
+  const proximos=fechas.filter(f=>f>=hoy).sort(),pasados=fechas.filter(f=>f<hoy).sort().reverse();
+  const bloque=(titulo,lista)=>{
+    if(!lista.length)return;
+    const h2=document.createElement("h2");h2.className="bloque";h2.textContent=titulo;list.append(h2);
+    for(const f of lista){
+      const grupo=document.createElement("section");grupo.className="gdia";
+      const h3=document.createElement("h3");h3.className="dia";
+      h3.innerHTML=`<span>${esc(diaLargoTxt(f))}</span>${f===hoy?'<em class="hoy">Hoy</em>':""}`;
+      grupo.append(h3);list.append(grupo);
+      pintarDia(grupo,porDia[f].sort((x,y)=>new Date(x.inicio)-new Date(y.inicio)),ANOTM);
+    }
+  };
+  bloque("Próximos",proximos);
+  bloque("Historial · últimos 7 días",pasados);
+}
+const diaLargoTxt=f=>{const [y,m,d]=f.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"})};
+function pintarDia(list,items,ANOTM){
     let cur="";
-    for(const t of g.items){
-      if(varios){const p=periodoDe(t);if(p!==cur){cur=p;const h4=document.createElement("h4");h4.className="periodo";h4.textContent=p;list.append(h4)}}
+    for(const t of items){
+      {const p=periodoDe(t);if(p!==cur){cur=p;const h4=document.createElement("h4");h4.className="periodo";h4.textContent=p;list.append(h4)}}
       const anot=ANOTM[t.id];
       const eq=t.tipo==="equipos",cap=eq?t.max_equipos:(t.max_jugadores||15),n=anot.length;
       const est=t.estado==="abierto"?(t.bloqueado?"Confirmado":"Abierto"):(t.estado==="cancelado_externo"?"Cancelado · externo":(t.estado==="cancelado_admin"?"Cancelado por admin":"Cancelado · falta"));
       const div=document.createElement("div");div.className="card compact";
       div.innerHTML=`
-        <div class="crow"><b>${esc(fmt(t.inicio))}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
+        <div class="crow"><b>${rangoTxt(t)}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
         <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(anot[n-1].anotador_nombre||"")}`:""}${anot.some(a=>a.asistio===false)?` · No llegaron: ${anot.filter(a=>a.asistio===false).length}`:""}</div>
         <button class="verbtn" type="button">Ver detalles</button>`;
       div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
       list.append(div);
     }
-  }
 }
 
 function abrirDetalle(t,anot,eq,cap){
