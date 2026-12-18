@@ -220,6 +220,21 @@ body{padding-top:0}
 .gdia .periodo{margin:14px 2px 6px}
 .gdia .card{margin:8px 0}
 .crow b{font-size:17px}
+/* selector de fechas como en la página de turnos */
+.days{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 18px;margin:-4px -16px 0;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.d{flex:0 0 62px;color:var(--tx);border-radius:16px;padding:8px 0;font:500 13px 'DM Sans',sans-serif;cursor:pointer;display:grid;justify-items:center;background:linear-gradient(160deg,#ffffff2e,#ffffff0a);border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff55;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.d b{font:900 26px 'Big Shoulders Display',Impact,sans-serif;line-height:1.1}
+.d.past{opacity:.55}
+.d.today{border-color:#ffb02099}
+.d.on{opacity:1;background:linear-gradient(160deg,#29d3ff,#2f6bff);border-color:#fff6;box-shadow:inset 0 1px 0 #fffa,0 8px 20px #2f6bff55;animation:dPop .5s cubic-bezier(.22,1,.36,1)}
+@keyframes dPop{from{scale:.92}}
+.gdia .dia .pas{font:800 11px 'DM Sans',sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);border:1px solid #ffffff33;border-radius:99px;padding:4px 10px}
+.gdia .dia{position:static;margin:4px 0 4px;padding:0;background:none;border:0}
+@keyframes gIn{from{opacity:0;transform:translateY(12px)}}
+.gdia.entra>*{animation:gIn .45s cubic-bezier(.2,.9,.3,1) backwards}
+.gdia.entra>:nth-child(2){animation-delay:.05s}.gdia.entra>:nth-child(3){animation-delay:.1s}.gdia.entra>:nth-child(4){animation-delay:.15s}.gdia.entra>:nth-child(n+5){animation-delay:.2s}
+@media(prefers-reduced-motion:reduce){.d.on,.gdia.entra>*{animation:none}}
 </style>
 </head>
 <body>
@@ -464,22 +479,33 @@ async function load(){
   if(ar.ok)for(const a of await ar.json())(ANOTM[a.turno_id]||=[]).push(a);
   const porDia={};
   for(const t of turnos){const f=horaLP(t.inicio).toISOString().slice(0,10);(porDia[f]||=[]).push(t)}
-  const hoy=hoyStr(),fechas=Object.keys(porDia);
-  const proximos=fechas.filter(f=>f>=hoy).sort(),pasados=fechas.filter(f=>f<hoy).sort().reverse();
-  const bloque=(titulo,lista)=>{
-    if(!lista.length)return;
-    const h2=document.createElement("h2");h2.className="bloque";h2.textContent=titulo;list.append(h2);
-    for(const f of lista){
-      const grupo=document.createElement("section");grupo.className="gdia";
-      const h3=document.createElement("h3");h3.className="dia";
-      h3.innerHTML=`<span>${esc(diaLargoTxt(f))}</span>${f===hoy?'<em class="hoy">Hoy</em>':""}`;
-      grupo.append(h3);list.append(grupo);
-      pintarDia(grupo,porDia[f].sort((x,y)=>new Date(x.inicio)-new Date(y.inicio)),ANOTM);
-    }
+  // selector de fechas, igual que en la página de turnos
+  const hoy=hoyStr(),fechas=Object.keys(porDia).sort();
+  if(!fechas.includes(ADM_DIA))ADM_DIA=fechas.includes(hoy)?hoy:(fechas.find(f=>f>hoy)||fechas[fechas.length-1]);
+  const DC=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MC=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  const barra=document.createElement("div");barra.className="days";
+  const grupo=document.createElement("section");grupo.className="gdia";
+  const pintar=()=>{
+    barra.querySelectorAll(".d").forEach(b=>b.classList.toggle("on",b.dataset.f===ADM_DIA));
+    grupo.innerHTML="";
+    const h3=document.createElement("h3");h3.className="dia";
+    h3.innerHTML=`<span>${esc(diaLargoTxt(ADM_DIA))}</span>${ADM_DIA===hoy?'<em class="hoy">Hoy</em>':ADM_DIA<hoy?'<em class="pas">Pasado</em>':""}`;
+    grupo.append(h3);
+    pintarDia(grupo,porDia[ADM_DIA].sort((x,y)=>new Date(x.inicio)-new Date(y.inicio)),ANOTM);
+    grupo.classList.remove("entra");void grupo.offsetWidth;grupo.classList.add("entra");
   };
-  bloque("Próximos",proximos);
-  bloque("Historial · últimos 7 días",pasados);
+  for(const f of fechas){
+    const d=new Date(f+"T12:00:00Z"),b=document.createElement("button");
+    b.type="button";b.className="d"+(f<hoy?" past":"")+(f===hoy?" today":"");b.dataset.f=f;
+    b.innerHTML=`${DC[d.getUTCDay()]}<b>${d.getUTCDate()}</b>${MC[d.getUTCMonth()]}`;
+    b.onclick=()=>{ADM_DIA=f;pintar()};
+    barra.append(b);
+  }
+  list.append(barra,grupo);
+  pintar();
+  const on=barra.querySelector(".d.on");if(on)barra.scrollLeft=on.offsetLeft-barra.clientWidth/2+on.offsetWidth/2;
 }
+let ADM_DIA=null;
 const diaLargoTxt=f=>{const [y,m,d]=f.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"})};
 function pintarDia(list,items,ANOTM){
     let cur="";
