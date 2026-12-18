@@ -694,6 +694,29 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
 .addj.lleno .addj-mas{background:#ffffff26;color:var(--mut)}
 .addj.lleno b{color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.aviso-ic,.aviso-ic path,#form.paso-in>*,.jf.nueva{animation:none!important;stroke-dashoffset:0}}
+/* fecha: el resplandor ya no se corta */
+.days{padding:10px 18px 30px;margin:-6px -18px -14px}
+/* listas con apuesta: borde verde y billetes cayendo */
+.fila.apu,.turn.apu{position:relative;overflow:hidden;isolation:isolate;border:1.5px solid #3ddc8480!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 28px #3ddc8426!important}
+.fila.apu.eqp{border-color:#ffb02099!important}
+.fila.apu::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,#3ddc8424,transparent 60%);pointer-events:none}
+.fila.apu .f2 span:last-child{color:#7fe3b0;font-weight:700}
+.billetes{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit}
+.billetes i{position:absolute;top:-34px;left:var(--x);width:34px;height:18px;border-radius:3px;opacity:.4;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 18'%3E%3Crect x='.5' y='.5' width='33' height='17' rx='2.5' fill='%233ddc84' stroke='%23a9f5c9'/%3E%3Crect x='3' y='3' width='28' height='12' rx='1.5' fill='none' stroke='%230d1626' stroke-opacity='.35'/%3E%3Ccircle cx='17' cy='9' r='4.2' fill='%230d1626' fill-opacity='.28'/%3E%3Ctext x='17' y='11.3' font-family='Arial' font-weight='700' font-size='6' text-anchor='middle' fill='%230d1626'%3EBs%3C/text%3E%3C/svg%3E") center/100% 100%;
+  transform:scale(var(--s));animation:caer var(--t) linear var(--d) infinite;will-change:transform}
+@keyframes caer{
+  0%{transform:translate3d(0,0,0) rotate(0deg) scale(var(--s))}
+  25%{transform:translate3d(calc(14px*var(--r)),55px,0) rotate(calc(70deg*var(--r))) rotateX(50deg) scale(var(--s))}
+  50%{transform:translate3d(calc(-10px*var(--r)),110px,0) rotate(calc(150deg*var(--r))) rotateX(0deg) scale(var(--s))}
+  75%{transform:translate3d(calc(12px*var(--r)),165px,0) rotate(calc(230deg*var(--r))) rotateX(60deg) scale(var(--s))}
+  100%{transform:translate3d(0,230px,0) rotate(calc(320deg*var(--r))) scale(var(--s))}}
+.turn.apu .billetes i{opacity:.32;animation-name:caerL}
+@keyframes caerL{
+  0%{transform:translate3d(0,0,0) rotate(0deg) scale(var(--s))}
+  50%{transform:translate3d(calc(-14px*var(--r)),300px,0) rotate(calc(200deg*var(--r))) rotateX(40deg) scale(var(--s))}
+  100%{transform:translate3d(0,620px,0) rotate(calc(400deg*var(--r))) scale(var(--s))}}
+@media(prefers-reduced-motion:reduce){.billetes{display:none}}
 </style>
 </head>
 <body>
@@ -845,6 +868,8 @@ function diaLargo(x){
   return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"});
 }
 function periodoDe(t){const h=lpDate(t.inicio).getUTCHours();return h<12?"Mañana":h<18?"Tarde":"Noche"}
+/* lluvia de billetes para las listas con apuesta */
+const BILLETES=`<span class="billetes" aria-hidden="true">${Array.from({length:9},(_,i)=>`<i style="--x:${[6,22,38,52,68,84,14,60,92][i]}%;--d:${(-i*0.9).toFixed(1)}s;--t:${[5.2,6.4,4.8,6,5.6,4.6,6.8,5,5.8][i]}s;--r:${[1,-1,1,-1,1,-1,-1,1,1][i]};--s:${[1,.8,1.1,.9,1,.75,.85,1.05,.8][i]}"></i>`).join("")}</span>`;
 function filaHTML(t){
   const eq=t.tipo==="equipos";
   if(ESTADO[t.estado]){
@@ -856,7 +881,7 @@ function filaHTML(t){
   }
   const n=(ANOT[t.id]||[]).length,cap=capDe(t),st=estadoDe(t,n);
   const apu=t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs. ${eq?"por equipo":"por jugador"}</span>`:"";
-  return `<button class="fila gl${eq?" eqp":""}" type="button" data-id="${t.id}">
+  return `<button class="fila gl${eq?" eqp":""}${t.apuesta?" apu":""}" type="button" data-id="${t.id}">${t.apuesta?BILLETES:""}
     <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
     <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
     <span class="f3">Más detalles ›</span>
@@ -1081,7 +1106,7 @@ function card(t,anot){
   const n=anot.length,st=estadoDe(t,n),ini=new Date(t.inicio),cierre=new Date(ini.getTime()-3*3600000),now=new Date();
   const cuota=cuotaDe(t),enc=n?anot[n-1]:null,equipos=t.tipo==="equipos",cap=capDe(t);
   const el=document.createElement("div");
-  el.className="turn card gl rv"+(sel===t.id?" on":"");
+  el.className="turn card gl rv"+(sel===t.id?" on":"")+(t.apuesta&&Number(t.monto_apuesta)>0?" apu":"");
   const seats=[];
   for(let p=1;p<=cap;p++){
     const a=anot.find(x=>x.posicion===p);
@@ -1096,7 +1121,7 @@ function card(t,anot){
   const pct=Math.round(n/cap*100);
   const ap=t.apuesta&&Number(t.monto_apuesta)>0;
   const quitHTML=puedeQuitar?`<button class="quitbtn" data-id="${t.id}" type="button">Desanotarme o quitar a alguien</button>`:"";
-  el.innerHTML=`
+  el.innerHTML=`${ap?BILLETES:""}
     <div class="dhead">
       <span class="etq${equipos?"":" ind"}">${equipos?"Por equipos":"Individual"}</span>
       <span class="pill ${st.k}">${st.corto}</span>
