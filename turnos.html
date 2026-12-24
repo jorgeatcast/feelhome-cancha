@@ -717,6 +717,17 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
   50%{transform:translate3d(calc(-14px*var(--r)),300px,0) rotate(calc(200deg*var(--r))) rotateX(40deg) scale(var(--s))}
   100%{transform:translate3d(0,620px,0) rotate(calc(400deg*var(--r))) scale(var(--s))}}
 @media(prefers-reduced-motion:reduce){.billetes{display:none}}
+.pickseats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.pickseats .seat{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pickseats .seat.free.tap{opacity:1!important;border:1.5px dashed #ffffff55!important;transition:transform .2s,border-color .2s}
+.pickseats .seat.free.tap:active{transform:scale(.94)}
+.pickseats .seat.free.tap small{font-style:normal;color:var(--ac)!important;font-weight:700}
+.pickseats .seat.free.tap small::before{content:"+ "}
+.pickseats .seat.mine{background:linear-gradient(135deg,#ffb020,#ff6a3d)!important;border:0!important;box-shadow:inset 0 1px 0 #fff9,0 8px 20px #ff6a3d55!important;animation:mineIn .45s cubic-bezier(.3,1.5,.5,1) both}
+.pickseats .seat.mine span,.pickseats .seat.mine small{color:#0d1626!important;font-weight:800}
+.pickseats .seat.occ{opacity:.85}
+@keyframes mineIn{from{transform:scale(.7)}}
+@media(prefers-reduced-motion:reduce){.pickseats .seat.mine{animation:none}}
 </style>
 </head>
 <body>
@@ -1108,8 +1119,9 @@ function card(t,anot){
   const el=document.createElement("div");
   el.className="turn card gl rv"+(sel===t.id?" on":"")+(t.apuesta&&Number(t.monto_apuesta)>0?" apu":"");
   const seats=[];
+  const orden=[...anot].sort((x,y)=>x.posicion-y.posicion);
   for(let p=1;p<=cap;p++){
-    const a=anot.find(x=>x.posicion===p);
+    const a=orden[p-1];
     const lbl=String(p).padStart(2,"0");
     if(!a){seats.push(`<div class="seat free"><span>${equipos?"E"+p:lbl}</span><small>Libre</small></div>`);continue}
     const sv=a.asistio===true?1:a.asistio===false?2:0;
@@ -1226,70 +1238,83 @@ function filaJugador(i){
 }
 
 let DRAFT=null;
+/* paso 1: toda la lista en cuadraditos; tocas uno libre y escribes el nombre */
+function pedirNombre({titulo,valor="",quitar=false,ph="Nombre o apodo"}){
+  return new Promise(res=>{
+    const ov=document.createElement("div");ov.className="overlay";
+    ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
+      ${LOGO_TAG}
+      <h3 class="mt">${esc(titulo)}</h3>
+      <input class="mi" id="pn" placeholder="${esc(ph)}" maxlength="40" autocomplete="off" value="${esc(valor)}">
+      <div class="mbtns"><button class="mb mcancel" type="button">${quitar?"Quitar":"Cancelar"}</button><button class="mb mok" type="button">Listo</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const i=ov.querySelector("#pn");setTimeout(()=>{i.focus();i.select()},60);
+    const close=v=>{ov.remove();res(v)};
+    ov.querySelector(".mcancel").onclick=()=>close(quitar?{quitar:true}:null);
+    ov.querySelector(".mok").onclick=()=>{const v=i.value.trim().replace(/\s+/g," ");if(!v){i.classList.add("err");i.focus();return}close({nombre:v})};
+    i.addEventListener("keydown",e=>{if(e.key==="Enter")ov.querySelector(".mok").click()});
+    ov.addEventListener("click",e=>{if(e.target===ov)close(null)});
+  });
+}
 $("go").onclick=()=>{
   $("shT").textContent="Anótate";$("form").className="";$("shT").hidden=false;
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
-  const eq=t.tipo==="equipos";
-  const d=DRAFT&&DRAFT.id===t.id?DRAFT:{eq:"",jugs:[""]};
+  const eq=t.tipo==="equipos",cap=capDe(t);
+  const ya=[...(ANOT[t.id]||[])].sort((x,y)=>x.posicion-y.posicion);
+  const mios=DRAFT&&DRAFT.id===t.id&&DRAFT.mios?DRAFT.mios:{};
   $("sum").innerHTML=`${esc(fmt(t.inicio))}<br><span class="tsub">${eq?"Lista por equipos":"Lista individual"} · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.</span>`;
   $("form").innerHTML=`
     <p class="tsub">Paso 1 de 2</p>
-    ${eq?`
-      <p class="tsub">Nombre de tu equipo</p>
-      <input id="eq" placeholder="Nombre del equipo" autocomplete="off" value="${esc(d.eq)}">
-    `:`
-      <p class="tsub">Nombres o apodos de los jugadores, tal como se verán en la página</p>
-      <div id="jugs">${d.jugs.map(filaJ).join("")}</div>
-      <button class="addj" id="addj" type="button"><span class="addj-mas">+</span><span><b>Agregar otro jugador</b><small id="cupo"></small></span></button>
-    `}
+    <h3 class="pasoT">${eq?"Toca un cuadrito libre para tu equipo":"Toca un cuadrito libre y escribe el nombre"}</h3>
+    <p class="tsub">${eq?"Escribe el nombre de tu equipo, tal como se verá en la página.":"Puedes anotar a varios: toca un cuadrito por cada jugador. El nombre o apodo es el que se verá en la página."}</p>
+    <div class="seats pickseats" id="pick"></div>
+    <p class="tsub" id="cupo" style="margin-top:10px"></p>
     ${t.reglas?`<div class="reglas" style="margin-top:6px"><b class="lbl">Observaciones:</b> ${esc(t.reglas)}</div>`:""}
     <button class="btn" id="rs" style="margin-top:14px">Continuar</button>
     <p style="margin-top:14px;font-size:14px">Pagas en la cancha, al terminar de jugar.</p>`;
-  if(!eq){
-    const jugs=$("jugs"),lib=libresDe(t);
-    const ajustar=()=>{
-      const filas=[...jugs.querySelectorAll(".jf")],n=filas.length;
-      filas.forEach((f,i)=>{f.querySelector(".jn").textContent=i+1;f.querySelector(".jx").hidden=n<2});
-      const quedan=lib-n;
-      $("addj").classList.toggle("lleno",quedan<=0);
-      $("cupo").textContent=quedan>0?(quedan===1?"Queda 1 lugar en la lista":`Quedan ${quedan} lugares en la lista`):(lib>0?"Ya no quedan más lugares en la lista":"La lista ya está llena");
-    };
-    $("addj").onclick=()=>{
-      const n=jugs.querySelectorAll(".jf").length;
-      if(n>=lib){aviso(false,"No hay más lugares",lib>0?`En esta lista solo ${lib===1?"queda 1 lugar":`quedan ${lib} lugares`}.`:"Esta lista ya está llena.");return}
-      jugs.insertAdjacentHTML("beforeend",filaJ(""));
-      const f=jugs.lastElementChild;f.classList.add("nueva");f.querySelector("input").focus();ajustar();
-    };
-    jugs.onclick=e=>{
-      const x=e.target.closest(".jx");if(!x)return;
-      const f=x.closest(".jf");if(jugs.querySelectorAll(".jf").length<2)return;
-      f.classList.add("sale");setTimeout(()=>{f.remove();ajustar()},220);
-    };
-    ajustar();
-  }
+  const pintar=()=>{
+    const n=Object.keys(mios).length,lib=cap-ya.length;
+    let h="";
+    for(let p=1;p<=cap;p++){
+      const lbl=eq?"E"+p:String(p).padStart(2,"0");
+      if(p<=ya.length){h+=`<div class="seat occ"><span>${lbl}</span><small>${esc(ya[p-1].nombre||"")}</small></div>`;continue}
+      const m=mios[p];
+      h+=m?`<button type="button" class="seat mine" data-p="${p}"><span>${lbl}</span><small>${esc(m)}</small></button>`
+          :`<button type="button" class="seat free tap" data-p="${p}"><span>${lbl}</span><small>Libre</small></button>`;
+    }
+    $("pick").innerHTML=h;
+    $("cupo").textContent=lib<=0?"La lista ya está llena.":n?(eq?`Tu equipo: ${Object.values(mios)[0]}`:`Vas a anotar a ${n} ${n===1?"jugador":"jugadores"}.`)+(lib-n>0?` Quedan ${lib-n} libres.`:" Ya no quedan más libres."):(lib===1?"Queda 1 lugar libre.":`Quedan ${lib} lugares libres.`);
+  };
+  $("pick").onclick=async e=>{
+    const b=e.target.closest("[data-p]");if(!b)return;
+    const p=+b.dataset.p;
+    if(mios[p]){
+      const r=await pedirNombre({titulo:eq?"Nombre del equipo":"Nombre o apodo",valor:mios[p],quitar:true,ph:eq?"Nombre del equipo":"Nombre o apodo"});
+      if(!r)return;
+      if(r.quitar)delete mios[p];else mios[p]=r.nombre;
+    }else{
+      if(eq&&Object.keys(mios).length){aviso(false,"Un equipo a la vez","Ya elegiste un cuadrito para tu equipo. Tócalo si quieres cambiar el nombre.");return}
+      const r=await pedirNombre({titulo:eq?"Nombre del equipo":"Nombre o apodo",ph:eq?"Nombre del equipo":"Nombre o apodo"});
+      if(!r||!r.nombre)return;
+      mios[p]=r.nombre;
+    }
+    DRAFT={id:t.id,mios};pintar();
+  };
+  pintar();
   animarPaso();
-  $("rs").onclick=()=>paso2(t,eq);
+  $("rs").onclick=()=>paso2(t,eq,Object.keys(mios).map(Number).sort((a,b)=>a-b).map(k=>mios[k]));
   $("sheet").classList.add("on");
 };
 const filaJ=v=>`<div class="jf"><span class="jn"></span><input class="jap" placeholder="Nombre o apodo" autocomplete="off" value="${esc(v)}"><button class="jx" type="button" aria-label="Quitar este jugador">×</button></div>`;
 const libresDe=t=>Math.max(0,capDe(t)-(ANOT[t.id]||[]).length);
 function animarPaso(){const f=$("form");f.classList.remove("paso-in");void f.offsetWidth;f.classList.add("paso-in")}
-function paso2(t,eq){
+function paso2(t,eq,jugadores){
   $("form").className="";
-  let jugadores;
-  if(eq){
-    const e=$("eq").value.trim().replace(/\s+/g," ");
-    if(!e){msg("Escribe el nombre de tu equipo.");return}
-    jugadores=[e];
-    DRAFT={id:t.id,eq:e,jugs:[""]};
-  }else{
-    jugadores=[...document.querySelectorAll(".jap")].map(i=>i.value.trim().replace(/\s+/g," ")).filter(Boolean);
-    if(!jugadores.length){msg("Escribe al menos un jugador.");return}
-    const lib=libresDe(t);
-    if(jugadores.length>lib){aviso(false,"No hay lugar para todos",lib>0?`Quieres anotar a ${jugadores.length}, pero en la lista ${lib===1?"solo queda 1 lugar":`solo quedan ${lib} lugares`}. Quita ${jugadores.length-lib===1?"un jugador":`${jugadores.length-lib} jugadores`}.`:"Esta lista ya está llena.");return}
-    DRAFT={id:t.id,eq:"",jugs:[...document.querySelectorAll(".jap")].map(i=>i.value)};
-  }
+  if(!jugadores.length){msg(eq?"Toca un cuadrito libre y escribe el nombre de tu equipo.":"Toca un cuadrito libre y escribe al menos un nombre.");return}
+  const lib=libresDe(t);
+  if(jugadores.length>lib){aviso(false,"No hay lugar para todos",lib>0?`Quieres anotar a ${jugadores.length}, pero en la lista ${lib===1?"solo queda 1 lugar":`solo quedan ${lib} lugares`}.`:"Esta lista ya está llena.");return}
   $("form").innerHTML=`
     <p class="tsub">Paso 2 de 2 · Último paso</p>
     <h3 class="pasoT">Tu número de celular</h3>
