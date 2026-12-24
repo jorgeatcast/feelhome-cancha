@@ -313,26 +313,51 @@ body{overflow-x:clip}
 section{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .book,.cta{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* ventana de listas: ejemplo vivo */
-.lt-demo{position:relative;margin:4px 0 18px;padding:16px 14px 12px;border-radius:22px;background:linear-gradient(160deg,#ffffff14,#ffffff05);border:1px solid #ffffff33;box-shadow:inset 0 1px 0 #ffffff55,0 14px 34px #0006}
-.ltd-top{display:flex;justify-content:space-between;align-items:center}
-.ltd-etq{font:700 11px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cy);border:1px solid #29d3ff66;border-radius:99px;padding:5px 10px}
-.ltd-pill{font:800 11px 'DM Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#0d1626;background:#3ddc84;border-radius:99px;padding:5px 10px}
-.ltd-when{display:flex;align-items:baseline;gap:10px;margin:12px 0 10px}
-.ltd-when b{font:900 30px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;line-height:1}
-.ltd-when span{font:700 17px 'DM Sans',sans-serif;color:var(--tx)}
-.ltd-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.ltd-stats>div{background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
-.ltd-stats small{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-.ltd-stats b{font:900 26px 'Big Shoulders Display',Impact,sans-serif;line-height:1.1}
-.ltd-stats i{font-style:normal}.ltd-stats em{font:600 13px 'DM Sans',sans-serif;font-style:normal;color:var(--mut);margin-left:3px}
-.ltd-seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.ltd-seats span{display:grid;place-items:center;height:38px;border-radius:10px;font:600 11px 'DM Sans',sans-serif;color:#aebcd388;border:1px dashed #ffffff2e;background:#ffffff06;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 3px}
-.ltd-seats span.o{color:#0d1626;font-weight:800;border:0;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:inset 0 1px 0 #fff9}
-.ltd-seats span.tu{color:#0d1626;font-weight:800;border:0;background:linear-gradient(135deg,#29d3ff,#2f6bff);box-shadow:0 0 0 2px #29d3ff55;animation:ltdTu 3.2s cubic-bezier(.3,1.4,.5,1) infinite}
-@keyframes ltdTu{0%,18%{opacity:0;transform:scale(.6)}30%,82%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(.85)}}
-.ltd-cap{font-size:12px!important;color:var(--mut);margin:10px 2px 0!important;text-align:center}
-@media(prefers-reduced-motion:reduce){.ltd-seats span.tu{animation:none}}
+/* ===== promo de listas ===== */
+.promo{position:relative;overflow:hidden;border-radius:30px;padding:26px 18px 22px;margin-top:8px;isolation:isolate;
+  background:radial-gradient(420px 260px at 105% -5%,#ff6a3d66,transparent 60%),radial-gradient(380px 260px at -10% 105%,#2f6bff70,transparent 60%),linear-gradient(160deg,#1b2a4a,#0d1626 70%);
+  border:1px solid #ffffff40;box-shadow:inset 0 1px 0 #ffffff66,0 24px 60px #0009,0 0 0 1px #ffb02022}
+.promo::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:2px;background:conic-gradient(from var(--pa,0deg),#ffb020,#ff6a3d,#29d3ff,#2f6bff,#ffb020);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:prSpin 6s linear infinite;opacity:.9}
+@property --pa{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes prSpin{to{--pa:360deg}}
+.pr-ball{position:absolute;right:-18px;top:-16px;width:110px;height:110px;opacity:.16;animation:prBall 9s ease-in-out infinite;z-index:-1}
+@keyframes prBall{50%{transform:translate(-10px,14px) rotate(160deg)}}
+.pr-tag{display:inline-flex;align-items:center;gap:8px;font:800 11px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#0d1626;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:99px;padding:7px 13px;box-shadow:0 8px 20px #ff6a3d55}
+.pr-tag i{width:8px;height:8px;border-radius:50%;background:#0d1626;animation:prDot 1.4s ease-in-out infinite}
+@keyframes prDot{50%{opacity:.25;transform:scale(.6)}}
+.pr-h{font:900 46px/.92 'Big Shoulders Display',Impact,sans-serif!important;text-transform:uppercase;margin:16px 0 10px!important;letter-spacing:.3px}
+.pr-h span{display:block;color:transparent;-webkit-text-stroke:2px var(--ac);margin-top:4px}
+.pr-sub{font-size:17px!important;color:var(--tx)!important;margin:0 0 14px!important;font-weight:500}
+.pr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.pr-chips span{font:700 13px 'DM Sans',sans-serif;padding:7px 12px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff33;color:var(--tx)}
+.pr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 10px}
+.pr-head b{font:900 20px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase}
+.pr-head span{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.pr-head span.vivo::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px #3ddc8433;animation:prDot 1.4s ease-in-out infinite}
+.pr-rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:18px;margin:0 -18px 18px;padding:2px 18px 6px;scrollbar-width:none}
+.pr-rail::-webkit-scrollbar{display:none}
+.pr-card{flex:0 0 78%;max-width:300px;scroll-snap-align:start;display:block;text-decoration:none;color:var(--tx);border-radius:22px;padding:14px;background:linear-gradient(160deg,#ffffff1c,#ffffff06);border:1px solid #ffffff38;box-shadow:inset 0 1px 0 #ffffff55,0 12px 28px #0007;transition:transform .25s}
+.pr-card:active{transform:scale(.97)}
+.prc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prc-day{font:800 11px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
+.prc-st{font:800 10px 'DM Sans',sans-serif;letter-spacing:.1em;text-transform:uppercase;border-radius:99px;padding:4px 9px;color:#0d1626;background:var(--ac)}
+.prc-st.ok{background:#3ddc84}
+.prc-h{font:900 30px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:8px 0 2px}
+.prc-m{font-size:13px;color:var(--mut)}
+.prc-dots{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin:12px 0 8px}
+.prc-dots i{height:8px;border-radius:3px;background:#ffffff1f}
+.prc-dots i.f{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.prc-dots i.m{box-shadow:0 0 0 1.5px #3ddc84}
+.prc-b{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.prc-b b{font-weight:800}.prc-b em{font-style:normal;color:var(--ac);font-weight:800}
+.pr-card.demo{opacity:.92}
+.pr-steps{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pr-steps li{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12.5px;color:var(--mut);margin:0}
+.pr-steps b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 18px 'Big Shoulders Display',Impact,sans-serif;color:#0d1626;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 16px #ff6a3d44}
+.pr-cta{width:100%;font-size:17px!important;padding:17px!important}
+.pr-note{font-size:12.5px!important;color:var(--mut)!important;text-align:center;margin:12px 0 0!important}
+@media(prefers-reduced-motion:reduce){.promo::before,.pr-ball,.pr-tag i,.pr-head span.vivo::before{animation:none}}
+
 /* confirmación y aviso verde */
 #okmsg{position:fixed;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top,0px));z-index:40;display:flex;align-items:center;gap:10px;background:#3ddc84;color:#0d1626;padding:12px 14px;border-radius:14px;font-weight:700;max-width:520px;margin:0 auto;box-shadow:0 12px 30px #3ddc8455;animation:msgIn .5s cubic-bezier(.22,1,.36,1) both}
 #okmsg[hidden]{display:none}
@@ -398,28 +423,21 @@ window.addEventListener("load",function(){
 </main>
 <main>
 <section id="listas">
-  <div class="lista-teaser gl rv">
-    <span class="lt-tag">Listas de juego</span>
-    <h2>¿No tienes con quién jugar?</h2>
-    <p>Anótate con otras personas, paga tu cuota y listo.</p>
-    <div class="lt-demo" aria-label="Ejemplo de una lista">
-      <div class="ltd-top"><span class="ltd-etq">Individual</span><span class="ltd-pill">Abierto</span></div>
-      <div class="ltd-when"><b>Hoy</b><span>7 – 9 pm</span></div>
-      <div class="ltd-stats"><div><small>Anotados</small><b><i class="ltd-n">9</i><em>/15</em></b></div><div><small>Cuota</small><b>7<em>Bs.</em></b></div></div>
-      <div class="ltd-seats">
-        <span class="o">Diego</span><span class="o">Caro</span><span class="o">Luis</span><span class="o">Vale</span><span class="o">Mati</span>
-        <span class="o">Sofi</span><span class="o">Nico</span><span class="o">Juanpi</span><span class="o">Ale</span><span class="tu">¡Tú!</span>
-        <span>Libre</span><span>Libre</span><span>Libre</span><span>Libre</span><span>Libre</span>
-      </div>
-      <p class="ltd-cap">Así se ve una lista. Tocas un cuadrito libre y ya estás dentro.</p>
-    </div>
-    <ol class="lt-steps">
+  <div class="promo rv">
+    <div class="pr-ball" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" fill="#fff"/><g fill="none" stroke="#0d1626" stroke-width="2" stroke-linecap="round"><path d="M3 20Q26 32 49 20"/><path d="M8 42Q20 22 26 1"/><path d="M44 42Q32 22 26 1" opacity=".7"/><path d="M26 27v24"/></g></svg></div>
+    <span class="pr-tag"><i></i>Listas todos los días</span>
+    <h2 class="pr-h">¿No tienes con quién jugar?<span>Juega igual.</span></h2>
+    <p class="pr-sub">Anótate con otras personas, paga tu cuota y listo.</p>
+    <div class="pr-chips"><span>Sin equipo</span><span>Desde 4 Bs.</span><span>Mañana y tarde</span></div>
+    <div class="pr-head"><b id="prT">Listas abiertas</b><span id="prS"></span></div>
+    <div class="pr-rail" id="prRail"></div>
+    <ol class="pr-steps">
       <li><b>1</b><span>Elige una lista</span></li>
-      <li><b>2</b><span>Anótate en un cuadrito</span></li>
+      <li><b>2</b><span>Toca tu cuadrito</span></li>
       <li><b>3</b><span>Paga tu cuota y juega</span></li>
     </ol>
-    <p class="lt-note">La cancha se confirma con 10 jugadores, o con 2 equipos.</p>
-    <a class="btn" href="turnos.html">Ver turnos abiertos</a>
+    <a class="btn pr-cta" href="turnos.html">Anotarme en una lista</a>
+    <p class="pr-note">La cancha se confirma con 10 jugadores, o con 2 equipos.</p>
   </div>
 </section>
 <section>
@@ -516,11 +534,6 @@ async function load(){
     if(!r.ok)return;
     const rows=await r.json();booked={};
     rows.forEach(x=>{const p=String(x.nombre).trim().split(/\s+/);const short=p[0]+(p[1]?" "+p[1][0].toUpperCase()+".":"");booked[x.fecha]=booked[x.fecha]||{};booked[x.fecha][x.hora]=short});
-    /* las horas con una lista de juego abierta tampoco se pueden reservar */
-    try{
-      const tr=await fetch(SB+"/rest/v1/turnos?select=inicio,horas&estado=eq.abierto&inicio=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString()),{headers:H});
-      if(tr.ok)(await tr.json()).forEach(t=>{const d=new Date(new Date(t.inicio).getTime()-4*3600000),f=d.toISOString().slice(0,10),h0=d.getUTCHours();booked[f]=booked[f]||{};for(let h=h0;h<h0+t.horas;h++)if(booked[f][h]===undefined)booked[f][h]="Lista de juego"});
-    }catch(e){}
     drawHours();
   }catch(e){}
 }
@@ -602,6 +615,45 @@ $("rs").onclick=async()=>{
 
 
 drawDays();drawHours();load();setInterval(load,45000);
+/* promo de listas: muestra las listas abiertas de verdad (o un ejemplo si no hay) */
+(function(){
+  const rail=document.getElementById("prRail");if(!rail)return;
+  const DD=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+  const rg=(h0,n)=>{const f=h=>h%12||12,ap=h=>h%24<12?"am":"pm",h1=(h0+n)%24;return ap(h0)===ap(h1)?`${f(h0)} – ${f(h1)} ${ap(h1)}`:`${f(h0)} ${ap(h0)} – ${f(h1)} ${ap(h1)}`};
+  const escP=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function tarjeta({dia,h0,horas,eq,n,cap,cuota,demo}){
+    const meta=eq?2:10,falta=Math.max(0,meta-n),ok=falta===0;
+    const dots=Array.from({length:15},(_,i)=>{const k=Math.round(i*cap/15);return `<i class="${k<n?"f":""}${!eq&&i===9?" m":""}"></i>`}).join("");
+    return `<a class="pr-card${demo?" demo":""}" href="turnos.html">
+      <div class="prc-top"><span class="prc-day">${escP(dia)}${eq?" · Equipos":" · Individual"}</span><span class="prc-st${ok?" ok":""}">${demo?"Ejemplo":ok?"¡Se juega!":"Abierta"}</span></div>
+      <div class="prc-h">${rg(h0,horas)}</div>
+      <div class="prc-m">${n}/${cap} ${eq?"equipos":"anotados"} · ${ok?`quedan ${cap-n} lugares`:`faltan ${falta} para jugar`}</div>
+      <div class="prc-dots">${dots}</div>
+      <div class="prc-b"><span>Cuota <b>${cuota} Bs.</b></span><em>Anotarme →</em></div></a>`;
+  }
+  const demo=()=>{rail.innerHTML=tarjeta({dia:"Hoy",h0:19,horas:2,eq:false,n:7,cap:15,cuota:7,demo:true});document.getElementById("prT").textContent="Así se ve una lista";document.getElementById("prS").textContent="";};
+  async function cargar(){
+    try{
+      const ahora=Date.now();
+      const r=await fetch(SB+"/rest/v1/turnos_publicos?select=*&estado=eq.abierto&inicio=gte."+encodeURIComponent(new Date(ahora).toISOString())+"&order=inicio.asc&limit=12",{headers:H});
+      if(!r.ok)return demo();
+      const ts=(await r.json()).filter(t=>new Date(t.inicio).getTime()>ahora);
+      if(!ts.length)return demo();
+      const cnt={};
+      const ra=await fetch(SB+"/rest/v1/anotados_publicos?select=turno_id&turno_id=in.("+ts.map(t=>t.id).join(",")+")",{headers:H});
+      if(ra.ok)(await ra.json()).forEach(a=>cnt[a.turno_id]=(cnt[a.turno_id]||0)+1);
+      const hoy=new Date(ahora-4*3600000).toISOString().slice(0,10),man=new Date(ahora+20*3600000).toISOString().slice(0,10);
+      const abiertas=ts.map(t=>{const d=new Date(new Date(t.inicio).getTime()-4*3600000),f=d.toISOString().slice(0,10),eq=t.tipo==="equipos",cap=eq?(t.max_equipos||3):(t.max_jugadores||15);
+        return {dia:f===hoy?"Hoy":f===man?"Mañana":`${DD[d.getUTCDay()]} ${d.getUTCDate()}`,h0:d.getUTCHours(),horas:t.horas,eq,n:cnt[t.id]||0,cap,cuota:eq?Math.ceil(Number(t.total)/(t.max_equipos||3)):Math.ceil(Number(t.total)/(t.max_jugadores||15))}}).filter(x=>x.n<x.cap);
+      if(!abiertas.length)return demo();
+      rail.innerHTML=abiertas.map(tarjeta).join("");
+      document.getElementById("prT").textContent=abiertas.length===1?"1 lista abierta":`${abiertas.length} listas abiertas`;
+      const s=document.getElementById("prS");s.textContent="En vivo";s.className="vivo";
+    }catch(e){demo()}
+  }
+  cargar();setInterval(cargar,60000);
+})();
+
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 </script>

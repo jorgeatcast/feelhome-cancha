@@ -254,6 +254,13 @@ body{padding-top:0}
   <div class="top"><button class="ok" id="rf">Actualizar</button><button class="gray" id="out">Cerrar sesión</button></div>
   <p id="msg"></p><p id="okm"></p>
 
+  <h2>Listas automáticas</h2>
+  <div class="box">
+    <p>Se crean solas cada día a las 00:00: individuales, 15 personas, 2 horas y sin apuesta, acomodadas alrededor de las reservas.</p>
+    <p class="sub" style="margin:8px 0 4px">Para probar ahora: revisa los espacios libres de hoy, desde la próxima hora, y crea solo las listas que falten. No edita ni borra las que ya existen.</p>
+    <button class="btn" id="autoHoy">Crear las listas de hoy ahora</button>
+  </div>
+
   <h2>Crear turno</h2>
   <div class="box">
     <p>Tipo de turno</p>
@@ -647,16 +654,23 @@ function abrirEditar(t,nAnot){
     </div>`;
     const aviso2=cambiaTipo&&nAnot?`<p class="mtxt" style="color:#ff9aa8">Se borrarán ${nAnot===1?"el anotado":`los ${nAnot} anotados`} porque cambias el tipo de lista.</p>`:(nAnot?`<p class="mtxt">Los ${nAnot} anotado${nAnot===1?"":"s"} se quedan en la lista.</p>`:"");
     if(!(await dialogo({titulo:"¿Guardar los cambios?",html:filas+aviso2,ok:"Sí, guardar",cancel:"Revisar",peligro:cambiaTipo&&nAnot>0})))return;
-    const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_tipo:tipoE,p_max_jugadores:eq?15:cur.j,p_max_equipos:eq?cur.e:null,p_apuesta:apE,p_monto:apE?monE:null,p_reglas:q("ed-r").value.trim()||null};
-    const r=await fetch(SB+"/rest/v1/rpc/editar_turno_v2",{method:"POST",headers:{...(await H())},body:JSON.stringify(payload)});
-    if(!r.ok){
-      let m="No se pudo guardar el cambio.";
-      try{const j=await r.json();if(j&&j.message)m=j.message;if(r.status===404||/editar_turno_v2/.test(m))m="Falta pegar el SQL nuevo en Supabase (editar_turno_v2)."}catch(x){}
-      err(m);return;
+    const errDe=async r=>{let m="No se pudo guardar el cambio.";try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}return m};
+    // 1) si cambia el tipo, se borran los anotados (así se libera la cancha si estaba reservada)
+    if(cambiaTipo){
+      const rt=await fetch(SB+"/rest/v1/rpc/cambiar_tipo_turno",{method:"POST",headers:await H(),body:JSON.stringify({p_id:t.id,p_tipo:tipoE,p_max_equipos:eq?cur.e:null,p_max_jugadores:eq?15:cur.j})});
+      if(!rt.ok){let m=await errDe(rt);if(rt.status===404||/cambiar_tipo_turno/.test(m))m="Falta pegar el SQL nuevo en Supabase (cambiar_tipo_turno).";err(m);return}
     }
-    let res="ok";try{res=await r.json()}catch(x){}
+    // 2) fecha, hora, duración, cupo y observaciones con la función de siempre (mantiene a los anotados)
+    const maxE=eq?cur.e:null;
+    const payload={p_id:t.id,p_inicio:`${cur.f}T${p2(cur.h)}:00:00-04:00`,p_horas:cur.d,p_total:tot,p_cuota:eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j),p_max:maxE,p_reglas:q("ed-r").value.trim()||null};
+    const r=await fetch(SB+"/rest/v1/rpc/editar_turno",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(payload)});
+    if(!r.ok){err(await errDe(r)+(cambiaTipo?" (El tipo de lista sí se cambió.)":""));load();return}
+    // 3) apuesta y número de jugadores
+    const extra=eq?{}:{max_jugadores:cur.j};
+    const r2=await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null,...extra})});
     close();
-    okm("Turno editado con éxito",`${diaTxt(cur.f)} · ${hTxt(cur.h)} – ${hTxt((cur.h+cur.d)%24)}.${res==="borrados"?" Se borraron los anotados por el cambio de tipo.":nAnot?" Los anotados se mantienen.":""}`);
+    if(!r2.ok)msg("Se guardó el horario, pero no la apuesta ni el número de jugadores. Intenta editar de nuevo.");
+    else okm("Turno editado con éxito",`${diaTxt(cur.f)} · ${hTxt(cur.h)} – ${hTxt((cur.h+cur.d)%24)}.${cambiaTipo&&nAnot?" Se borraron los anotados por el cambio de tipo.":nAnot?" Los anotados se mantienen.":""}`);
     load();
   };
 }
@@ -721,6 +735,27 @@ $("pw").onkeydown=e=>{if(e.key==="Enter")login()};
 $("rf").onclick=load;
 $("out").onclick=logout;
 $("crear").onclick=crear;
+$("autoHoy").onclick=async()=>{
+  if(!(await dialogo({titulo:"¿Crear las listas de hoy?",texto:"Se revisan los espacios libres desde la próxima hora y se crean las listas que quepan. Las listas que ya existen no se tocan.",ok:"Sí, crear",cancel:"No"})))return;
+  const b=$("autoHoy");b.disabled=true;b.textContent="Revisando espacios...";
+  try{
+    const antes=new Set();
+    const r0=await fetch(SB+"/rest/v1/turnos?select=id&inicio=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString()),{headers:await H()});
+    if(r0.ok)(await r0.json()).forEach(x=>antes.add(x.id));
+    const r=await fetch(SB+"/rest/v1/rpc/crear_listas_auto",{method:"POST",headers:await H(),body:"{}"});
+    if(!r.ok){let m="No se pudieron crear las listas.";try{const j=await r.json();if(j&&j.message)m=j.message;if(r.status===404||/crear_listas_auto/.test(m))m="Falta pegar el SQL nuevo en Supabase (crear_listas_auto)."}catch(x){}msg(m);return}
+    const n=await r.json();
+    let det="";
+    if(n>0){
+      const r1=await fetch(SB+"/rest/v1/turnos?select=id,inicio,horas&inicio=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+"&order=inicio.asc",{headers:await H()});
+      if(r1.ok)det=(await r1.json()).filter(x=>!antes.has(x.id)).map(x=>rangoTxt(x)).join(", ");
+    }
+    ADM_DIA=hoyStr();
+    if(n>0)okm(n===1?"Se creó 1 lista":`Se crearon ${n} listas`,det?`Hoy: ${det}.`:"Ya se ven en la página de turnos.");
+    else okm("No había espacios libres","Hoy ya no queda lugar para más listas de 2 horas. No se creó ni se cambió nada.");
+    load();
+  }finally{b.disabled=false;b.textContent="Crear las listas de hoy ahora"}
+};
 $("tI").onclick=()=>setTipo("individual");
 $("tE").onclick=()=>setTipo("equipos");
 selState.f=horasDisp(hoyStr()).length?hoyStr():diaSuma(hoyStr(),1);
