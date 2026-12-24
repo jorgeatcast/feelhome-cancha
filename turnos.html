@@ -728,6 +728,52 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
 .pickseats .seat.occ{opacity:.85}
 @keyframes mineIn{from{transform:scale(.7)}}
 @media(prefers-reduced-motion:reduce){.pickseats .seat.mine{animation:none}}
+
+/* ===== tanque de agua en cada turno ===== */
+.fila.tq{position:relative;overflow:hidden;isolation:isolate}
+.tanque{position:absolute;inset:0;z-index:-2;pointer-events:none;border-radius:inherit;overflow:hidden}
+.tanque .agua{position:absolute;left:0;right:0;bottom:0;height:var(--lv);background:linear-gradient(180deg,#29d3ff40,#2f6bff2e);transition:height 1.2s cubic-bezier(.22,1,.36,1);animation:llenar 1.6s cubic-bezier(.22,1,.36,1) both}
+@keyframes llenar{from{height:0}}
+.tanque.juega .agua{background:linear-gradient(180deg,#3ddc8445,#1fae6a2e)}
+.tanque.lleno .agua{background:linear-gradient(180deg,#ffb0204d,#ff6a3d30)}
+.tanque .ola{position:absolute;left:0;bottom:100%;width:200%;height:12px;display:flex;margin-bottom:-1px}
+.tanque .ola svg{flex:0 0 50%;height:100%;display:block}
+.tanque .ola path{fill:#29d3ff40}
+.tanque.juega .ola path{fill:#3ddc8445}
+.tanque.lleno .ola path{fill:#ffb0204d}
+.tanque .o1{animation:ola 3.2s linear infinite}
+.tanque .o2{opacity:.55;height:9px;animation:ola 4.6s linear infinite reverse}
+@keyframes ola{to{transform:translateX(-50%)}}
+.tanque .bu{position:absolute;bottom:-8px;width:6px;height:6px;border-radius:50%;border:1.5px solid #ffffff66;animation:burbuja 3.4s ease-in infinite}
+.tanque .b1{left:18%}.tanque .b2{left:52%;animation-delay:-1.2s;width:4px;height:4px}.tanque .b3{left:80%;animation-delay:-2.3s}
+@keyframes burbuja{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+.tanque .meta{position:absolute;left:0;right:0;bottom:var(--mt);border-top:1.5px dashed #ffffff40}
+.tanque .meta em{position:absolute;right:10px;top:-9px;font:800 10px/16px 'DM Sans',sans-serif;font-style:normal;padding:0 6px;border-radius:8px;background:#0d1626cc;color:var(--mut);border:1px solid #ffffff33}
+.tanque.juega .meta,.tanque.lleno .meta{border-top-color:#3ddc8499}
+.tanque.juega .meta em,.tanque.lleno .meta em{color:#3ddc84;border-color:#3ddc8466}
+.tanque.calmo .ola,.tanque.calmo .bu{animation:none}
+@media(prefers-reduced-motion:reduce){.tanque .agua,.tanque .ola,.tanque .bu{animation:none}}
+/* ===== live por TikTok ===== */
+.fila.live,.turn.live{position:relative;overflow:hidden;isolation:isolate;border:1.5px solid #ff2d6f99!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px #29d3ff40,0 10px 30px #ff2d6f33!important;animation:livePulse 2.4s ease-in-out infinite}
+@keyframes livePulse{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 2px #29d3ff66,0 12px 38px #ff2d6f66}}
+.livetag{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;margin:0 0 8px;font:800 11px 'DM Sans',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;padding:6px 11px 6px 9px;border-radius:99px;background:linear-gradient(90deg,#ff2d6f,#ff2d6fcc);box-shadow:-2px 0 0 #29d3ff,2px 0 0 #ff2d6f88,0 6px 18px #ff2d6f55;animation:liveGlitch 3s steps(1) infinite}
+.livetag i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #ffffff40;animation:liveDot 1s ease-in-out infinite}
+@keyframes liveDot{50%{opacity:.2;transform:scale(.6)}}
+@keyframes liveGlitch{0%,92%,100%{transform:none;box-shadow:-2px 0 0 #29d3ff,2px 0 0 #ff2d6f88,0 6px 18px #ff2d6f55}94%{transform:translateX(1.5px);box-shadow:-4px 0 0 #29d3ff,4px 0 0 #ff2d6f,0 6px 18px #ff2d6f55}96%{transform:translateX(-1.5px)}}
+.fila.live .livetag{position:absolute;top:10px;right:12px;margin:0;font-size:10px;padding:4px 9px 4px 7px}
+.fila.live .f1{padding-right:0}
+.fila.live{padding-top:40px!important}
+.corazones{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;border-radius:inherit}
+.corazones i{position:absolute;bottom:-26px;left:var(--x);width:18px;height:16px;opacity:.55;transform:scale(var(--s));animation:subir var(--t) ease-in var(--d) infinite;will-change:transform;
+  background:var(--c);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.3z'/%3E%3C/svg%3E") center/contain no-repeat}
+@keyframes subir{
+  0%{transform:translate3d(0,0,0) scale(calc(var(--s)*.6));opacity:0}
+  15%{opacity:.6}
+  50%{transform:translate3d(calc(14px*var(--r)),-90px,0) scale(var(--s)) rotate(calc(12deg*var(--r)))}
+  100%{transform:translate3d(calc(-8px*var(--r)),-190px,0) scale(calc(var(--s)*1.1)) rotate(calc(-10deg*var(--r)));opacity:0}}
+.turn.live .corazones i{animation-name:subirL}
+@keyframes subirL{0%{transform:translate3d(0,0,0) scale(calc(var(--s)*.6));opacity:0}10%{opacity:.5}100%{transform:translate3d(calc(18px*var(--r)),-560px,0) scale(calc(var(--s)*1.2)) rotate(calc(20deg*var(--r)));opacity:0}}
+@media(prefers-reduced-motion:reduce){.corazones{display:none}.fila.live,.turn.live,.livetag,.livetag i{animation:none}}
 </style>
 </head>
 <body>
@@ -868,6 +914,9 @@ async function load(){
   try{await loadTurnos()}catch(e){$("list").innerHTML=`<div class="card gl"><p style="color:#ff8a8a;font-weight:600">No se pudieron cargar los turnos.</p><p class="tsub" style="word-break:break-all">${esc(e.message)}</p></div>`}
 }
 const ANOT={};
+/* orden de llegada: el que se anotó primero va primero; el último anotado es el encargado */
+const ordenAnot=anot=>[...anot].sort((x,y)=>(x.id!=null&&y.id!=null)?(Number(x.id)-Number(y.id)):(x.posicion-y.posicion));
+const encDe=anot=>{const o=ordenAnot(anot);return o.length?o[o.length-1]:null};
 const lpDate=x=>new Date(new Date(x).getTime()-4*3600000);
 const p2h=h=>String(h).padStart(2,"0");
 function rango(t){
@@ -880,6 +929,17 @@ function diaLargo(x){
 }
 function periodoDe(t){const h=lpDate(t.inicio).getUTCHours();return h<12?"Mañana":h<18?"Tarde":"Noche"}
 /* lluvia de billetes para las listas con apuesta */
+/* live por TikTok: insignia EN VIVO y corazones que suben */
+const CORAZONES=`<span class="corazones" aria-hidden="true">${Array.from({length:8},(_,i)=>`<i style="--x:${[10,26,44,60,78,90,34,70][i]}%;--d:${(-i*0.8).toFixed(1)}s;--t:${[4.6,5.4,4.2,5.8,5,4.4,6,5.2][i]}s;--r:${[1,-1,1,-1,1,-1,-1,1][i]};--s:${[1,.75,1.1,.85,.95,.7,.9,1.05][i]};--c:${["#ff2d6f","#29d3ff","#ff2d6f","#ffffff","#29d3ff","#ff2d6f","#ffb020","#ff2d6f"][i]}"></i>`).join("")}</span>`;
+const LIVE_TAG=`<span class="livetag" aria-label="Con live en TikTok"><i></i>En vivo en TikTok</span>`;
+/* tanque de agua: se llena según los anotados; la línea marca cuándo ya se juega */
+function tanqueHTML(n,cap,meta,cerrado){
+  const lv=Math.max(0,Math.min(100,n/cap*100)),mt=Math.min(100,meta/cap*100),k=n>=cap?"lleno":n>=meta?"juega":"";
+  const ola=`<svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 V20 H0Z"/></svg>`;
+  return `<span class="tanque ${k}${cerrado?" calmo":""}" aria-hidden="true" style="--lv:${lv.toFixed(1)}%;--mt:${mt.toFixed(1)}%">
+    <span class="agua"><span class="ola o1">${ola}${ola}</span><span class="ola o2">${ola}${ola}</span>${n>0&&!cerrado?"<i class=\"bu b1\"></i><i class=\"bu b2\"></i><i class=\"bu b3\"></i>":""}</span>
+    <span class="meta"></span></span>`;
+}
 const BILLETES=`<span class="billetes" aria-hidden="true">${Array.from({length:9},(_,i)=>`<i style="--x:${[6,22,38,52,68,84,14,60,92][i]}%;--d:${(-i*0.9).toFixed(1)}s;--t:${[5.2,6.4,4.8,6,5.6,4.6,6.8,5,5.8][i]}s;--r:${[1,-1,1,-1,1,-1,-1,1,1][i]};--s:${[1,.8,1.1,.9,1,.75,.85,1.05,.8][i]}"></i>`).join("")}</span>`;
 function filaHTML(t){
   const eq=t.tipo==="equipos";
@@ -892,7 +952,8 @@ function filaHTML(t){
   }
   const n=(ANOT[t.id]||[]).length,cap=capDe(t),st=estadoDe(t,n);
   const apu=t.apuesta?`<span>Apuesta ${money(t.monto_apuesta||0)} Bs. ${eq?"por equipo":"por jugador"}</span>`:"";
-  return `<button class="fila gl${eq?" eqp":""}${t.apuesta?" apu":""}" type="button" data-id="${t.id}">${t.apuesta?BILLETES:""}
+  return `<button class="fila gl tq${eq?" eqp":""}${t.apuesta?" apu":""}${t.live?" live":""}" type="button" data-id="${t.id}">${tanqueHTML(n,cap,eq?2:10,!st.open)}${t.apuesta?BILLETES:""}${t.live?CORAZONES:""}
+    ${t.live?LIVE_TAG:""}
     <span class="f1"><b>${rango(t)}</b><span class="etq${eq?"":" ind"}">${eq?"Equipos":"Individual"}</span><span class="pill ${st.k}">${st.corto}</span></span>
     <span class="f2"><span>${cuotaDe(t)} Bs. ${eq?"por equipo":"por jugador"}</span><span>${n}/${cap} ${eq?"equipos":"anotados"}</span>${apu}</span>
     <span class="f3">Más detalles ›</span>
@@ -1093,6 +1154,7 @@ async function loadTurnos(){
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
   if(!diasAbiertos().length){$("dias").hidden=true;$("grupo").innerHTML="";const vd=$("diarow").querySelector(".dia");if(vd)vd.remove();LAST_SIG=null;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
+  try{const lv=new Set((await get("turnos_live?select=id")).map(x=>x.id));turnos.forEach(t=>{if(t.live===undefined)t.live=lv.has(t.id)})}catch(e){}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
   const sig=JSON.stringify([turnos,ANOT,diasAbiertos()]);
   if(sig===LAST_SIG){upd();return}
@@ -1117,9 +1179,9 @@ function card(t,anot){
   const n=anot.length,st=estadoDe(t,n),ini=new Date(t.inicio),cierre=new Date(ini.getTime()-3*3600000),now=new Date();
   const cuota=cuotaDe(t),enc=n?anot[n-1]:null,equipos=t.tipo==="equipos",cap=capDe(t);
   const el=document.createElement("div");
-  el.className="turn card gl rv"+(sel===t.id?" on":"")+(t.apuesta&&Number(t.monto_apuesta)>0?" apu":"");
+  el.className="turn card gl rv"+(sel===t.id?" on":"")+(t.apuesta&&Number(t.monto_apuesta)>0?" apu":"")+(t.live?" live":"");
   const seats=[];
-  const orden=[...anot].sort((x,y)=>x.posicion-y.posicion);
+  const orden=ordenAnot(anot);
   for(let p=1;p<=cap;p++){
     const a=orden[p-1];
     const lbl=String(p).padStart(2,"0");
@@ -1133,7 +1195,8 @@ function card(t,anot){
   const pct=Math.round(n/cap*100);
   const ap=t.apuesta&&Number(t.monto_apuesta)>0;
   const quitHTML=puedeQuitar?`<button class="quitbtn" data-id="${t.id}" type="button">Desanotarme o quitar a alguien</button>`:"";
-  el.innerHTML=`${ap?BILLETES:""}
+  el.innerHTML=`${ap?BILLETES:""}${t.live?CORAZONES:""}
+    ${t.live?LIVE_TAG:""}
     <div class="dhead">
       <span class="etq${equipos?"":" ind"}">${equipos?"Por equipos":"Individual"}</span>
       <span class="pill ${st.k}">${st.corto}</span>
@@ -1145,7 +1208,7 @@ function card(t,anot){
       <div class="stat"><small>Cuota</small><b>${cuota}<i>Bs.</i></b></div>
       ${ap?`<div class="stat"><small>Apuesta</small><b>${Number(t.monto_apuesta)}<i>Bs.</i></b></div>`:""}
     </div>
-    ${t.encargado?`<div class="enc"><small>Encargado</small><b>${esc(t.encargado)}</b><span>Cobra y llama lista</span></div>`:""}
+    ${encDe(anot)?`<div class="enc"><small>Encargado</small><b>${esc(encDe(anot).nombre)}</b><span>Cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="obs"><small>Observaciones</small><p>${esc(t.reglas)}</p></div>`:""}
     ${st.open?`<button class="btn go-card" type="button">Anotarme en este turno</button>`:""}
     <details class="lista"><summary>${equipos?"Equipos anotados":"Jugadores anotados"}<span class="cnt">${n}/${cap}</span></summary>
@@ -1262,7 +1325,7 @@ $("go").onclick=()=>{
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
   const eq=t.tipo==="equipos",cap=capDe(t);
-  const ya=[...(ANOT[t.id]||[])].sort((x,y)=>x.posicion-y.posicion);
+  const ya=ordenAnot(ANOT[t.id]||[]);
   const mios=DRAFT&&DRAFT.id===t.id&&DRAFT.mios?DRAFT.mios:{};
   $("sum").innerHTML=`${esc(fmt(t.inicio))}<br><span class="tsub">${eq?"Lista por equipos":"Lista individual"} · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.</span>`;
   $("form").innerHTML=`

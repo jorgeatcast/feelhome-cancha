@@ -270,6 +270,7 @@ body{padding-top:0}
     </div>
     <div id="selbox"></div>
     <div id="apbox" class="hide"></div>
+    <div id="livebox"></div>
     <p class="sub" id="cuotaCalc" style="margin-bottom:8px"></p>
     <p>Observaciones o aclaraciones (opcional, se ven en la página)</p>
     <textarea id="freglas" placeholder="Ej. Se juega a 21 puntos. Llegar 15 minutos antes."></textarea>
@@ -441,6 +442,11 @@ function crearSelector(box,init,onChange){
 let apuestaF=false;
 const apuestaHTML=v=>`<div class="chipset"><button type="button" class="chip${!v?" on":""}" data-ap="0">Sin apuesta</button><button type="button" class="chip${v?" on":""}" data-ap="1">Con apuesta</button></div>`;
 let montoF=null;
+let liveF=false;
+const liveHTML=v=>`<div class="chipset"><button type="button" class="chip${!v?" on":""}" data-lv="0">Sin live</button><button type="button" class="chip${v?" on":""}" data-lv="1">Con live en TikTok</button></div>`;
+function renderLiveF(){$("livebox").innerHTML=`<p>Live por TikTok</p>${liveHTML(liveF)}`}
+$("livebox").onclick=e=>{const b=e.target.closest("[data-lv]");if(!b)return;liveF=b.dataset.lv==="1";renderLiveF()};
+renderLiveF();
 const montoHTML=(id,v,quien="equipo")=>`<p>Monto de apuesta por ${quien} (Bs.)</p><input id="${id}" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej. 20" value="${v??""}">`;
 function renderApuestaF(){
   const box=$("apbox");
@@ -539,7 +545,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true" style="position:relative">
     ${abierto?'<button class="ed-top" data-act="edit" type="button">Editar</button>':""}
     <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
-    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}</p>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}${t.live?" · con live en TikTok":""}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${anot.length?`<div class="enc"><small>Encargado</small><b>${esc(anot[anot.length-1].anotador_nombre||"")}</b><span>${esc(anot[anot.length-1].anotador_celular||"")} · cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
@@ -576,18 +582,20 @@ async function crear(){
     <div><span>${eqT?"Equipos":"Jugadores"}</span><b>${eqT?e:j}</b></div>
     <div><span>Cuota por ${eqT?"equipo":"jugador"}</span><b>${eqT?cuotaEquipo(tot,e):cuotaIndiv(tot,j)} Bs.</b></div>
     <div><span>Apuesta</span><b>${apuestaF?`${montoF} Bs. por ${eqT?"equipo":"jugador"}`:"Sin apuesta"}</b></div>
+    <div><span>Live por TikTok</span><b>${liveF?"Sí, con live":"Sin live"}</b></div>
   </div>`,ok:"Sí, crear",cancel:"Revisar"});
   if(!conf)return;
   const body={inicio:`${f}T${p2(h)}:00:00-04:00`,horas:d,total:tot,tipo,reglas,apuesta:apuestaF,monto_apuesta:apuestaF?montoF:null,cuota_cabeza:tipo==="equipos"?cuotaEquipo(tot,e):cuotaIndiv(tot,j),max_jugadores:tipo==="equipos"?15:j};
   if(tipo==="equipos")body.max_equipos=e;
+  if(liveF)body.live=true;
   const r=await fetch(SB+"/rest/v1/turnos",{method:"POST",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify(body)});
   if(!r.ok){
     let m="No se pudo crear el turno.";
     if(r.status===409)m="Ya existe un turno a esa hora.";
-    else{try{const j=await r.json();if(j&&j.message)m=j.message}catch(x){}}
+    else{try{const j=await r.json();if(j&&j.message)m=j.message;if(/live/.test(m))m="Falta pegar el SQL nuevo en Supabase (columna live)."}catch(x){}}
     msg(m);return;
   }
-  $("freglas").value="";
+  $("freglas").value="";liveF=false;renderLiveF();
   okm("Turno creado con éxito",`${diaTxt(f)} · ${hTxt(h)} – ${hTxt((h+d)%24)}. Ya se ve en la página de turnos.`);load();
 }
 
@@ -604,6 +612,7 @@ function abrirEditar(t,nAnot){
     <p class="sub" id="ed-warn" style="color:#ff9aa8;margin:4px 0 8px" hidden></p>
     <div id="ed-sel"></div>
     <p id="ed-apL"></p><div id="ed-ap"></div>
+    <p>Live por TikTok</p><div id="ed-lv"></div>
     <p>Observaciones o aclaraciones (opcional, se ven en la página)</p><textarea id="ed-r">${esc(t.reglas||"")}</textarea>
     <p class="sub" id="ed-c" style="margin:10px 0"></p>
     <p id="ed-err" style="color:#ff8a8a;font-size:14px;line-height:1.4;margin:0 0 8px" hidden></p>
@@ -612,7 +621,7 @@ function abrirEditar(t,nAnot){
   document.body.appendChild(ov);
   const q=id=>ov.querySelector("#"+id);
   let cur={f:fd,h:hActual,d:t.horas,e:t.max_equipos||3,j:t.max_jugadores||15};
-  let apE=!!t.apuesta,monE=t.monto_apuesta??null;
+  let apE=!!t.apuesta,monE=t.monto_apuesta??null,lvE=!!t.live;
   const esEq=()=>tipoE==="equipos";
   const upd=v=>{
     cur=v;
@@ -630,6 +639,8 @@ function abrirEditar(t,nAnot){
     pintarAp();
   };
   q("ed-tipo").onclick=e=>{const b=e.target.closest("[data-t]");if(!b||b.dataset.t===tipoE)return;tipoE=b.dataset.t;montar()};
+  const pintarLv=()=>{q("ed-lv").innerHTML=liveHTML(lvE)};pintarLv();
+  q("ed-lv").onclick=e=>{const b=e.target.closest("[data-lv]");if(!b)return;lvE=b.dataset.lv==="1";pintarLv()};
   q("ed-ap").onclick=e=>{const b=e.target.closest("[data-ap]");if(!b)return;apE=b.dataset.ap==="1";pintarAp()};
   q("ed-ap").oninput=e=>{if(e.target.id==="ed-monto")monE=parseInt(e.target.value,10)||null};
   montar();
@@ -651,6 +662,7 @@ function abrirEditar(t,nAnot){
       <div><span>${eq?"Equipos":"Jugadores"}</span><b>${eq?cur.e:cur.j}</b></div>
       <div><span>Cuota por ${eq?"equipo":"jugador"}</span><b>${eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j)} Bs.</b></div>
       <div><span>Apuesta</span><b>${apE?`${monE} Bs. por ${eq?"equipo":"jugador"}`:"Sin apuesta"}</b></div>
+      <div><span>Live por TikTok</span><b>${lvE?"Sí, con live":"Sin live"}</b></div>
     </div>`;
     const aviso2=cambiaTipo&&nAnot?`<p class="mtxt" style="color:#ff9aa8">Se borrarán ${nAnot===1?"el anotado":`los ${nAnot} anotados`} porque cambias el tipo de lista.</p>`:(nAnot?`<p class="mtxt">Los ${nAnot} anotado${nAnot===1?"":"s"} se quedan en la lista.</p>`:"");
     if(!(await dialogo({titulo:"¿Guardar los cambios?",html:filas+aviso2,ok:"Sí, guardar",cancel:"Revisar",peligro:cambiaTipo&&nAnot>0})))return;
@@ -667,9 +679,10 @@ function abrirEditar(t,nAnot){
     if(!r.ok){err(await errDe(r)+(cambiaTipo?" (El tipo de lista sí se cambió.)":""));load();return}
     // 3) apuesta y número de jugadores
     const extra=eq?{}:{max_jugadores:cur.j};
+    if(lvE||("live" in t))extra.live=lvE;
     const r2=await fetch(SB+"/rest/v1/turnos?id=eq."+t.id,{method:"PATCH",headers:{...(await H()),Prefer:"return=minimal"},body:JSON.stringify({apuesta:apE,monto_apuesta:apE?monE:null,...extra})});
     close();
-    if(!r2.ok)msg("Se guardó el horario, pero no la apuesta ni el número de jugadores. Intenta editar de nuevo.");
+    if(!r2.ok)msg(lvE&&!("live" in t)?"Se guardó el horario, pero falta pegar el SQL nuevo en Supabase para activar el live.":"Se guardó el horario, pero no la apuesta, el live ni el número de jugadores. Intenta editar de nuevo.");
     else okm("Turno editado con éxito",`${diaTxt(cur.f)} · ${hTxt(cur.h)} – ${hTxt((cur.h+cur.d)%24)}.${cambiaTipo&&nAnot?" Se borraron los anotados por el cambio de tipo.":nAnot?" Los anotados se mantienen.":""}`);
     load();
   };
