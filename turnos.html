@@ -1007,7 +1007,8 @@ document.body.classList.add("show-glow");
 const LOGO=document.querySelector(".logo").src;
 const LOGO_TAG=`<img class="mini" alt="" src="${LOGO}">`;
 document.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
-const cuotaDe=t=>t.tipo==="equipos"?Math.ceil(Number(t.total)/(t.max_equipos||3)):Math.ceil(Number(t.total)/(t.max_jugadores||15));
+const redondeo5=c=>c>=10?Math.ceil(c/5)*5:c;
+const cuotaDe=t=>t.tipo==="equipos"?redondeo5(Math.ceil(Number(t.total)/(t.max_equipos||3))):Math.ceil(Number(t.total)/(t.max_jugadores||15));
 const ESTADO={cancelado_externo:["bad","Cancelado por reserva externa"],cancelado_falta:["bad","Cancelado por falta de jugadores"],cancelado_admin:["bad","Cancelado"]};
 let turnos=[],sel=null;
 
@@ -1157,15 +1158,15 @@ function abrirDetalle(id){
 const DIAS_C=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MESES_C=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 let diaSel=null;
 const keyDia=x=>lpDate(x).toISOString().slice(0,10);
-/* Las listas de un día se muestran hasta las 23:00 de ese día (hora de Bolivia).
-   Desde las 23:00 ya no se ven ni se puede anotar nadie; a las 00:00 aparecen las del nuevo día,
-   que se publican solas a las 22:00 del día anterior. */
-const finDia=k=>Date.parse(k+"T00:00:00Z")+(23+4)*3600000;
+/* Las listas de un día se muestran hasta las 22:00 de ese día (hora de Bolivia).
+   A las 22:00 se publican solas las del día siguiente: desde ese momento las de hoy ya no se ven
+   ni se puede anotar nadie, y se muestran las de mañana. */
+const finDia=k=>Date.parse(k+"T00:00:00Z")+(22+4)*3600000;
 const diaCerrado=t=>Date.now()>=finDia(keyDia(t.inicio));
-/* ventana de las 23:00: las listas de hoy ya se jugaron, mira las de mañana */
+/* ventana de las 22:00: las listas de hoy ya cerraron, mira las de mañana */
 function avisoCierre(){
   const lp=new Date(Date.now()-4*3600000),hoy=lp.toISOString().slice(0,10);
-  if(lp.getUTCHours()<23)return;
+  if(lp.getUTCHours()<22)return;
   try{if(sessionStorage.getItem("fh_cierre")===hoy)return;sessionStorage.setItem("fh_cierre",hoy)}catch(e){}
   const man=new Date(lp.getTime()+86400000).toISOString().slice(0,10);
   const hayMan=turnos.some(t=>keyDia(t.inicio)===man&&!ESTADO[t.estado]);
@@ -1173,7 +1174,7 @@ function avisoCierre(){
   ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
     ${LOGO_TAG}
     <h3 class="mt">Ya se jugaron las listas de hoy</h3>
-    <p class="mtxt">${hayMan?"Las listas de hoy ya cerraron. Ya están abiertas las de mañana: elige la tuya y anótate.":"Las listas de hoy ya cerraron. Las de mañana se publican a las 22:00; únete al grupo para enterarte."}</p>
+    <p class="mtxt">${hayMan?"Las listas de hoy ya cerraron. Ya están abiertas las de mañana: elige la tuya y anótate.":"Las listas de hoy ya cerraron. Las de mañana se están publicando en este momento; únete al grupo para enterarte."}</p>
     <div class="mbtns1">${hayMan?'<button class="mb mok" type="button" data-v="man">Ver listas de mañana</button>':'<a class="mb mok" href="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Unirme al grupo de WhatsApp</a>'}<button class="mb mcancel" type="button" data-v="x">Cerrar</button></div>
   </div>`;
   document.body.appendChild(ov);
@@ -1388,7 +1389,7 @@ function card(t,anot){
     <p class="dhora">${esc(rango(t))}</p>
     <div class="dstats${ap?" tres":""}">
       <div class="stat"><small>${equipos?"Equipos":"Anotados"}</small><b>${n}<i>/${cap}</i></b></div>
-      <div class="stat"><small>Cuota</small><b>${cuota}<i>Bs.</i></b></div>
+      <div class="stat"><small>${equipos?"Inscripción":"Cuota"}</small><b>${cuota}<i>Bs.</i></b></div>
       ${ap?`<div class="stat"><small>Apuesta</small><b>${Number(t.monto_apuesta)}<i>Bs.</i></b></div>`:""}
     </div>
     ${encDe(anot)?`<div class="enc"><small>Encargado</small><b>${esc(encDe(anot).nombre)}</b><span>Cobra y llama lista</span></div>`:""}
@@ -1507,11 +1508,11 @@ $("go").onclick=()=>{
   $("shT").textContent="Anótate";$("form").className="";$("shT").hidden=false;
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
-  if(diaCerrado(t)){document.querySelectorAll(".overlay").forEach(o=>o.remove());aviso(false,"Esta lista ya cerró","Desde las 23:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
+  if(diaCerrado(t)){document.querySelectorAll(".overlay").forEach(o=>o.remove());aviso(false,"Esta lista ya cerró","Desde las 22:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
   const eq=t.tipo==="equipos",cap=capDe(t);
   const ya=ordenAnot(ANOT[t.id]||[]);
   const mios=DRAFT&&DRAFT.id===t.id&&DRAFT.mios?DRAFT.mios:{};
-  $("sum").innerHTML=`${esc(fmt(t.inicio))}<br><span class="tsub">${eq?"Lista por equipos":"Lista individual"} · ${eq?"Cuota por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.</span>`;
+  $("sum").innerHTML=`${esc(fmt(t.inicio))}<br><span class="tsub">${eq?"Lista por equipos":"Lista individual"} · ${eq?"Inscripción por equipo":"Cuota por jugador"}: ${money(cuotaDe(t))} Bs.</span>`;
   $("form").innerHTML=`
     <p class="tsub">Paso 1 de 2</p>
     <h3 class="pasoT">${eq?"Toca un cuadrito libre para tu equipo":"Toca un cuadrito libre y escribe el nombre"}</h3>
@@ -1580,13 +1581,13 @@ function paso2(t,eq,jugadores){
 $("back").onclick=()=>{$("sheet").classList.remove("on");$("shT").hidden=false;upd()};
 
 async function enviar(t,eq,jugadores){
-  if(diaCerrado(t)){$("sheet").classList.remove("on");aviso(false,"Esta lista ya cerró","Desde las 23:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
+  if(diaCerrado(t)){$("sheet").classList.remove("on");aviso(false,"Esta lista ya cerró","Desde las 22:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
   const cel=$("ph").value.replace(/[^\d+]/g,"");
   if(cel.length<7){msg("Escribe el número de celular de quien anota.");return}
   const seguro=await dialogo({titulo:"¿Confirmar anotación?",html:`<div class="cresu">
     <div><span>Turno</span><b>${esc(fmt(t.inicio))}</b></div>
     <div><span>${eq?"Equipo":jugadores.length===1?"Jugador":`${jugadores.length} jugadores`}</span><b>${jugadores.map(esc).join(", ")}</b></div>
-    <div><span>Cuota</span><b>${money(cuotaDe(t))} Bs. ${eq?"por equipo":"por jugador"}</b></div>
+    <div><span>${eq?"Inscripción":"Cuota"}</span><b>${money(cuotaDe(t))} Bs. ${eq?"por equipo":"por jugador"}</b></div>
   </div>`,ok:"Sí, anotar",cancel:"Revisar"});
   if(!seguro)return;
   const btn=$("cf");btn.disabled=true;btn.textContent="Anotando...";
@@ -1662,7 +1663,7 @@ async function fotoPin({t,eq,jugadores,pin}){
   x.font="600 30px 'DM Sans',sans-serif";
   jugadores.forEach((j,i)=>{const col=i%2,row=Math.floor(i/2),cw=(W-240)/2-10,X=120+col*(cw+20),Y=y+row*74;vidrio(x,X,Y,cw,58,18);x.fillStyle="#f4f7fb";x.textAlign="left";x.fillText(cortar(x,j,cw-40),X+22,Y+40)});
   y+=filas*74+56;x.textAlign="center";
-  x.fillStyle="#aebcd3";x.font="500 28px 'DM Sans',sans-serif";x.fillText("Cuota: "+money(cuotaDe(t))+" Bs. "+(eq?"por equipo":"por jugador")+" · Se paga en la cancha",W/2,y);
+  x.fillStyle="#aebcd3";x.font="500 28px 'DM Sans',sans-serif";x.fillText((eq?"Inscripción: ":"Cuota: ")+money(cuotaDe(t))+" Bs. "+(eq?"por equipo":"por jugador")+" · Se paga en la cancha",W/2,y);
   x.fillStyle="#ffffff70";x.font="500 24px 'DM Sans',sans-serif";x.fillText("Feel Home Cancha · Sucre",W/2,alto-44);
   return toBlob(c);
 }
@@ -1684,7 +1685,7 @@ async function fotoAsistencia({t,eq,lista}){
   if(!lista.length){x.textAlign="center";x.fillStyle="#aebcd3";x.font="500 30px 'DM Sans',sans-serif";x.fillText("Todavía no hay anotados",W/2,y+50)}
   const h=new Date(Date.now()-4*3600000);
   x.textAlign="center";x.fillStyle="#ffffff70";x.font="500 24px 'DM Sans',sans-serif";
-  x.fillText(`Lista llamada a las ${p2h(h.getUTCHours())}:${p2h(h.getUTCMinutes())} · Cuota ${money(cu)} Bs. ${eq?"por equipo":"por jugador"}`,W/2,alto-80);
+  x.fillText(`Lista llamada a las ${p2h(h.getUTCHours())}:${p2h(h.getUTCMinutes())} · ${eq?"Inscripción":"Cuota"} ${money(cu)} Bs. ${eq?"por equipo":"por jugador"}`,W/2,alto-80);
   x.fillText("Feel Home Cancha · Sucre",W/2,alto-44);
   return toBlob(c);
 }

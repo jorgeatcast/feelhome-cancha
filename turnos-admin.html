@@ -297,7 +297,8 @@ const rate=h=>h>=18?50:30;
 const totalCancha=(h0,dur)=>{let t=0;for(let h=h0;h<h0+dur;h++)t+=rate(h);return t};
 // Cuota: total de la cancha dividido entre jugadores o equipos, redondeado hacia arriba (Bs. enteros)
 const cuotaIndiv=(total,jug)=>Math.ceil(Number(total)/(jug||15));
-const cuotaEquipo=(total,eqs)=>Math.ceil(Number(total)/(eqs||3));
+const redondeo5=c=>c>=10?Math.ceil(c/5)*5:c; // equipos: al múltiplo de 5 de arriba (34 → 35)
+const cuotaEquipo=(total,eqs)=>redondeo5(Math.ceil(Number(total)/(eqs||3)));
 const cuotaDeTurno=t=>t.tipo==="equipos"?cuotaEquipo(t.total,t.max_equipos):cuotaIndiv(t.total,t.max_jugadores||15);
 const hoyLP=()=>new Date(Date.now()-4*3600000).toISOString().slice(0,10);
 let sess=JSON.parse(localStorage.getItem(KEY)||"null");
@@ -470,7 +471,7 @@ function calcCuota(){
   const {h,d,e,j}=selState,eq=tipo==="equipos";
   if(h==null){$("cuotaCalc").textContent="Elige una hora para ver la cuota.";return}
   const tot=totalCancha(h,d);
-  $("cuotaCalc").textContent=eq?`Cuota por equipo: ${money(cuotaEquipo(tot,e))} Bs.`:`Cuota por jugador: ${money(cuotaIndiv(tot,j))} Bs. (${j} jugadores)`;
+  $("cuotaCalc").textContent=eq?`Inscripción por equipo: ${money(cuotaEquipo(tot,e))} Bs.`:`Cuota por jugador: ${money(cuotaIndiv(tot,j))} Bs. (${j} jugadores)`;
 }
 
 const rangoTxt=t=>{const h0=horaLP(t.inicio).getUTCHours();return `${hTxt(h0)} – ${hTxt((h0+t.horas)%24)}`};
@@ -548,7 +549,7 @@ function abrirDetalle(t,anot,eq,cap){
   ov.innerHTML=`<div class="modalbox big-m" role="dialog" aria-modal="true" style="position:relative">
     ${abierto?'<button class="ed-top" data-act="edit" type="button">Editar</button>':""}
     <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
-    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}${t.live?" · con live en TikTok":""}</p>
+    <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · ${eq?"inscripción por equipo":"cuota por jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}${t.live?" · con live en TikTok":""}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
     ${anot.length?`<div class="enc"><small>Encargado</small><b>${esc(encNombre(encA(anot),eq))}</b><span>${esc(encA(anot).anotador_celular||"")} · cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
@@ -583,7 +584,7 @@ async function crear(){
     <div><span>Fecha</span><b>${esc(diaTxt(f))}</b></div>
     <div><span>Horario</span><b>${hTxt(h)} – ${hTxt((h+d)%24)} · ${d} h</b></div>
     <div><span>${eqT?"Equipos":"Jugadores"}</span><b>${eqT?e:j}</b></div>
-    <div><span>Cuota por ${eqT?"equipo":"jugador"}</span><b>${eqT?cuotaEquipo(tot,e):cuotaIndiv(tot,j)} Bs.</b></div>
+    <div><span>${eqT?"Inscripción por equipo":"Cuota por jugador"}</span><b>${eqT?cuotaEquipo(tot,e):cuotaIndiv(tot,j)} Bs.</b></div>
     <div><span>Apuesta</span><b>${apuestaF?`${montoF} Bs. por ${eqT?"equipo":"jugador"}`:"Sin apuesta"}</b></div>
     <div><span>Live por TikTok</span><b>${liveF?"Sí, con live":"Sin live"}</b></div>
   </div>`,ok:"Sí, crear",cancel:"Revisar"});
@@ -630,7 +631,7 @@ function abrirEditar(t,nAnot){
     cur=v;
     if(v.h==null){q("ed-c").textContent="Elige una hora para ver la cuota.";return}
     const tot=totalCancha(v.h,v.d);
-    q("ed-c").textContent=`${esEq()?"Cuota por equipo":"Cuota por jugador"}: ${money(esEq()?cuotaEquipo(tot,v.e):cuotaIndiv(tot,v.j))} Bs.`;
+    q("ed-c").textContent=`${esEq()?"Inscripción por equipo":"Cuota por jugador"}: ${money(esEq()?cuotaEquipo(tot,v.e):cuotaIndiv(tot,v.j))} Bs.`;
   };
   const pintarAp=()=>{const quien=esEq()?"equipo":"jugador";q("ed-apL").textContent=`Apuesta ${esEq()?"del equipo":"por jugador"}`;q("ed-ap").innerHTML=apuestaHTML(apE)+(apE?montoHTML("ed-monto",monE,quien):"")};
   const montar=()=>{
@@ -663,7 +664,7 @@ function abrirEditar(t,nAnot){
       <div><span>Fecha</span><b>${esc(diaTxt(cur.f))}</b></div>
       <div><span>Horario</span><b>${hTxt(cur.h)} – ${hTxt((cur.h+cur.d)%24)} · ${cur.d} h</b></div>
       <div><span>${eq?"Equipos":"Jugadores"}</span><b>${eq?cur.e:cur.j}</b></div>
-      <div><span>Cuota por ${eq?"equipo":"jugador"}</span><b>${eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j)} Bs.</b></div>
+      <div><span>${eq?"Inscripción por equipo":"Cuota por jugador"}</span><b>${eq?cuotaEquipo(tot,cur.e):cuotaIndiv(tot,cur.j)} Bs.</b></div>
       <div><span>Apuesta</span><b>${apE?`${monE} Bs. por ${eq?"equipo":"jugador"}`:"Sin apuesta"}</b></div>
       <div><span>Live por TikTok</span><b>${lvE?"Sí, con live":"Sin live"}</b></div>
     </div>`;
