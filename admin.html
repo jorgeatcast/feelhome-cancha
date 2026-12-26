@@ -7,7 +7,7 @@
 <title>Admin cancha</title>
 <style>
 :root{--bg:#0d1626;--bg2:#17253d;--line:#ffffff26;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--bl:#2f6bff;--cy:#29d3ff}
-body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 40px}
+body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 40px;-webkit-tap-highlight-color:transparent}
 h1{font:900 26px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 12px}
 h2{font:900 20px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:24px 0 10px}
 p{color:var(--mut);margin:0}
@@ -56,6 +56,15 @@ a{color:var(--ac)}
 #lmsg{color:#ff8a8a;min-height:22px;font-weight:600;margin-top:10px}
 .top{display:flex;gap:8px;flex-wrap:wrap}
 [hidden]{display:none!important}
+/* botones: transición suave y se hunden un poquito al presionar */
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .28s cubic-bezier(.22,1,.36,1),background .25s ease,box-shadow .25s ease,opacity .25s ease,border-color .25s ease,color .25s ease}
+button:not(:disabled):active{transform:scale(.95);transition-duration:.08s}
+.btn:not(:disabled):active,.mbtns button:active{transform:scale(.97)}
+.d:active{background:#ffffff2e}
+.h:not(:disabled):active{background:#ffffff33}
+.h.on:not(:disabled):active{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.btn,.ok,.no,.mbtns .k{box-shadow:inset 0 1px 0 #ffffff88}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 /* aviso arriba: verde (éxito) o rojo (error) */
 #toast{position:fixed;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:60;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;font-weight:700;color:#0d1626;background:#3ddc84;box-shadow:0 12px 30px #3ddc8455;transform:translateY(-140%);opacity:0;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s}
 #toast.on{transform:none;opacity:1}

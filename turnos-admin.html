@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#0d1626;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--line:#ffffff26}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 60px}
+body{margin:0;font:16px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px 16px 60px;-webkit-tap-highlight-color:transparent}
 h1{font:900 26px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:6px 0 12px}
 h2{font:900 20px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:22px 0 10px}
 p{color:var(--mut);margin:0}
@@ -256,9 +256,9 @@ body{padding-top:0}
 
   <h2>Listas automáticas</h2>
   <div class="box">
-    <p>Se crean solas cada día a las 00:00: individuales, 15 personas, 2 horas y sin apuesta, acomodadas alrededor de las reservas.</p>
-    <p class="sub" style="margin:8px 0 4px">Para probar ahora: revisa los espacios libres de hoy, desde la próxima hora, y crea solo las listas que falten. No edita ni borra las que ya existen.</p>
-    <button class="btn" id="autoHoy">Crear las listas de hoy ahora</button>
+    <p>Se crean solas cada día a las 22:00 para el día siguiente: individuales, 15 personas, 2 horas y sin apuesta, acomodadas alrededor de las reservas.</p>
+    <p class="sub" style="margin:8px 0 4px">También puedes crearlas tú para hoy o cualquier fecha que venga: se revisan los espacios libres y se crean solo las listas que falten. No edita ni borra las que ya existen.</p>
+    <button class="btn" id="autoHoy">Crear listas automáticas</button>
   </div>
 
   <h2>Crear turno</h2>
@@ -748,26 +748,57 @@ $("pw").onkeydown=e=>{if(e.key==="Enter")login()};
 $("rf").onclick=load;
 $("out").onclick=logout;
 $("crear").onclick=crear;
+/* crear listas automáticas para la fecha que elijas (hoy o más adelante, nunca fechas pasadas) */
+function elegirFechaAuto(){
+  return new Promise(res=>{
+    const hoy=hoyStr(),sum=n=>{const d=new Date(hoy+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+    const max=sum(60);let f=hoy;
+    const ov=document.createElement("div");ov.className="overlay";
+    const chips=[0,1,2,3,4,5,6].map(n=>{const k=sum(n),d=new Date(k+"T12:00:00Z");return `<button type="button" class="chip" data-f="${k}">${n===0?"Hoy":n===1?"Mañana":["dom","lun","mar","mié","jue","vie","sáb"][d.getUTCDay()]+" "+d.getUTCDate()}</button>`}).join("");
+    ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
+      <h3 class="mt">¿Para qué fecha?</h3>
+      <p class="mtxt">Se revisan los espacios libres de ese día y se crean las listas que quepan. Para hoy, solo desde la próxima hora.</p>
+      <div class="chipset" id="af-chips" style="flex-wrap:wrap">${chips}</div>
+      <p style="margin-top:12px">O elige otra fecha</p>
+      <input class="mi" id="af-f" type="date" min="${hoy}" max="${max}" value="${hoy}">
+      <p class="sub" id="af-txt" style="margin:10px 0"></p>
+      <div class="mbtns"><button class="mb mcancel" type="button">Cancelar</button><button class="mb mok" type="button">Crear listas</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const q=x=>ov.querySelector(x);
+    const pintar=()=>{ov.querySelectorAll("[data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===f));q("#af-f").value=f;q("#af-txt").textContent=diaTxt(f)+(f===hoy?" (hoy)":"")};
+    q("#af-chips").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;f=b.dataset.f;pintar()};
+    q("#af-f").onchange=e=>{const v=e.target.value;if(!v||v<hoy){f=hoy}else if(v>max){f=max}else f=v;pintar()};
+    const close=v=>{ov.remove();res(v)};
+    q(".mcancel").onclick=()=>close(null);
+    q(".mok").onclick=()=>close(f<hoy?hoy:f);
+    ov.addEventListener("click",e=>{if(e.target===ov)close(null)});
+    pintar();
+  });
+}
 $("autoHoy").onclick=async()=>{
-  if(!(await dialogo({titulo:"¿Crear las listas de hoy?",texto:"Se revisan los espacios libres desde la próxima hora y se crean las listas que quepan. Las listas que ya existen no se tocan.",ok:"Sí, crear",cancel:"No"})))return;
+  const f=await elegirFechaAuto();if(!f)return;
+  const esHoy=f===hoyStr();
+  if(!(await dialogo({titulo:"¿Crear las listas?",texto:`${diaTxt(f)}${esHoy?" (hoy, desde la próxima hora)":""}. Se crean solo las listas que quepan en los espacios libres. Las que ya existen no se tocan.`,ok:"Sí, crear",cancel:"No"})))return;
   const b=$("autoHoy");b.disabled=true;b.textContent="Revisando espacios...";
   try{
+    const desdeIso=new Date(Date.now()-86400000).toISOString();
     const antes=new Set();
-    const r0=await fetch(SB+"/rest/v1/turnos?select=id&inicio=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString()),{headers:await H()});
+    const r0=await fetch(SB+"/rest/v1/turnos?select=id&inicio=gte."+encodeURIComponent(desdeIso),{headers:await H()});
     if(r0.ok)(await r0.json()).forEach(x=>antes.add(x.id));
-    const r=await fetch(SB+"/rest/v1/rpc/crear_listas_auto",{method:"POST",headers:await H(),body:"{}"});
+    const r=await fetch(SB+"/rest/v1/rpc/crear_listas_auto",{method:"POST",headers:await H(),body:JSON.stringify({p_fecha:f})});
     if(!r.ok){let m="No se pudieron crear las listas.";try{const j=await r.json();if(j&&j.message)m=j.message;if(r.status===404||/crear_listas_auto/.test(m))m="Falta pegar el SQL nuevo en Supabase (crear_listas_auto)."}catch(x){}msg(m);return}
     const n=await r.json();
     let det="";
     if(n>0){
-      const r1=await fetch(SB+"/rest/v1/turnos?select=id,inicio,horas&inicio=gte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+"&order=inicio.asc",{headers:await H()});
+      const r1=await fetch(SB+"/rest/v1/turnos?select=id,inicio,horas&inicio=gte."+encodeURIComponent(desdeIso)+"&order=inicio.asc",{headers:await H()});
       if(r1.ok)det=(await r1.json()).filter(x=>!antes.has(x.id)).map(x=>rangoTxt(x)).join(", ");
     }
-    ADM_DIA=hoyStr();
-    if(n>0)okm(n===1?"Se creó 1 lista":`Se crearon ${n} listas`,det?`Hoy: ${det}.`:"Ya se ven en la página de turnos.");
-    else okm("No había espacios libres","Hoy ya no queda lugar para más listas de 2 horas. No se creó ni se cambió nada.");
+    ADM_DIA=f;
+    if(n>0)okm(n===1?"Se creó 1 lista":`Se crearon ${n} listas`,`${diaTxt(f)}: ${det||"ya se ven en la página de turnos"}.`);
+    else okm("No había espacios libres",`${diaTxt(f)} ya no tiene lugar para más listas de 2 horas. No se creó ni se cambió nada.`);
     load();
-  }finally{b.disabled=false;b.textContent="Crear las listas de hoy ahora"}
+  }finally{b.disabled=false;b.textContent="Crear listas automáticas"}
 };
 $("tI").onclick=()=>setTipo("individual");
 $("tE").onclick=()=>setTipo("equipos");
