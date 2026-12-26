@@ -1,7 +1,7 @@
 /* App de Turnos · Feel Home Cancha
    Solo atiende la página de turnos y los archivos de la app; el resto del sitio y Supabase pasan directo. */
-const CACHE = "fh-turnos-v2";
-const APP = ["turnos.html", "turnos.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+const CACHE = "fh-turnos-v3";
+const APP = ["turnos.html", "balon.png", "logo-blanco.png", "turnos.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 const BASE = new URL("./", self.location).href;
 const esDeLaApp = url => url.startsWith(BASE) && APP.includes(url.slice(BASE.length).split(/[?#]/)[0]);
 

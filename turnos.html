@@ -11,7 +11,6 @@
 <meta property="og:site_name" content="Feel Home Cancha">
 <meta property="og:title" content="Turnos · Feel Home Cancha">
 <meta property="og:description" content="Anótate en las listas de vóley: elige tu lugar, aunque no tengas equipo, y juega hoy.">
-<meta property="og:url" content="https://jorgeatcast.github.io/feelhome-cancha/turnos.html">
 <meta property="og:image" content="https://jorgeatcast.github.io/feelhome-cancha/og-turnos.jpg">
 <meta property="og:image:secure_url" content="https://jorgeatcast.github.io/feelhome-cancha/og-turnos.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -31,7 +30,31 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js","cargando")</script>
+<link rel="preload" as="image" href="balon.png">
+<link rel="preload" as="image" href="logo-blanco.png">
+<style>
+/* pantalla de carga */
+#intro{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(700px 520px at 85% -10%,#2f6bff40,transparent 60%),radial-gradient(520px 420px at 0% 110%,#ff6a3d26,transparent 60%),#0d1626;transition:opacity .6s ease,transform .7s cubic-bezier(.7,0,.2,1),filter .6s ease}
+html.js #intro{display:flex}
+#intro.fuera{opacity:0;transform:scale(1.08);filter:blur(6px);pointer-events:none}
+#intro .bote{position:relative;width:92px;height:150px}
+#intro .bal{position:absolute;left:0;top:0;width:92px;height:92px;animation:ibote .9s cubic-bezier(.45,0,.55,1) infinite}
+#intro .bal img{width:100%;height:100%;display:block;animation:igira 1.8s linear infinite;filter:drop-shadow(0 6px 14px #0006)}
+#intro .som{position:absolute;left:50%;bottom:6px;width:70px;height:12px;margin-left:-35px;border-radius:50%;background:radial-gradient(closest-side,#000a,transparent);animation:isom .9s cubic-bezier(.45,0,.55,1) infinite}
+#intro .lg{width:min(64vw,270px);margin-top:18px;opacity:0;-webkit-mask:linear-gradient(90deg,#000 45%,transparent 55%) 100% 0/220% 100% no-repeat;mask:linear-gradient(90deg,#000 45%,transparent 55%) 100% 0/220% 100% no-repeat;animation:ilogo 1s .15s cubic-bezier(.22,1,.36,1) forwards}
+#intro .pista{width:min(46vw,190px);height:4px;border-radius:9px;background:#ffffff1c;margin-top:26px;overflow:hidden;opacity:0;animation:iaparece .5s .5s ease forwards}
+#intro .pista i{display:block;height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,var(--ac),var(--ac2));transform:scaleX(.04);transform-origin:left;transition:transform .5s cubic-bezier(.22,1,.36,1);box-shadow:0 0 12px #ff8a3d99}
+@keyframes ibote{0%,100%{transform:translateY(0)}50%{transform:translateY(50px)}}
+@keyframes isom{0%,100%{transform:scale(.55);opacity:.5}50%{transform:scale(1);opacity:1}}
+@keyframes igira{to{transform:rotate(360deg)}}
+@keyframes ilogo{to{opacity:1;-webkit-mask-position:0 0;mask-position:0 0}}
+@keyframes iaparece{to{opacity:1}}
+/* mientras carga, las animaciones de la página esperan para arrancar al mostrarse */
+html.cargando body>:not(#intro),html.cargando body>:not(#intro) *{animation-play-state:paused!important}
+html.cargando body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){#intro .bal,#intro .bal img,#intro .som{animation:none}}
+</style>
 <style>
 :root{--bg:#0d1626;--bg2:#17253d;--line:#ffffff26;--tx:#f4f7fb;--mut:#aebcd3;--ac:#ffb020;--ac2:#ff6a3d;--bl:#2f6bff;--cy:#29d3ff;color-scheme:dark;box-sizing:border-box}
 html{scroll-behavior:smooth;background:var(--bg)}
@@ -799,6 +822,35 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+  <div class="bote"><div class="bal"><img src="balon.png" alt=""></div><div class="som"></div></div>
+  <img class="lg" src="logo-blanco.png" alt="">
+  <div class="pista"><i></i></div>
+</div>
+<script>
+/* la pantalla de carga se va cuando están las letras, la foto y los turnos */
+window.FH_INTRO=(()=>{
+  const t0=performance.now(),bar=document.querySelector("#intro .pista i");
+  let hechos=0,total=3,listo;const fin=new Promise(r=>listo=r);
+  const paso=()=>{hechos++;bar.style.transform=`scaleX(${Math.max(.04,hechos/total)})`};
+  const min=(()=>{try{return sessionStorage.getItem("fh_intro")?700:1500}catch(e){return 1500}})();
+  let cerrado=false;
+  function cerrar(){
+    if(cerrado)return;cerrado=true;
+    bar.style.transform="scaleX(1)";
+    const esperar=Math.max(0,min-(performance.now()-t0));
+    setTimeout(()=>{
+      const el=document.getElementById("intro");
+      document.documentElement.classList.remove("cargando");
+      el.classList.add("fuera");
+      try{sessionStorage.setItem("fh_intro","1")}catch(e){}
+      setTimeout(()=>{el.remove();listo()},700);
+    },esperar+250);
+  }
+  setTimeout(cerrar,8000);   /* por si el internet está muy lento */
+  return {paso,cerrar,fin,total:n=>total=n};
+})();
+</script>
 <div class="glow g1" aria-hidden="true"></div><div class="glow g2" aria-hidden="true"></div>
 <div class="topbar"><img class="mini" alt="Feel Home Cancha" data-logo></div>
 <main>
@@ -1506,7 +1558,13 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   addEventListener("scroll",()=>{if(pend||scrollY>900)return;pend=true;requestAnimationFrame(()=>{pend=false;fondo.style.translate=`0 ${scrollY*.28}px`})},{passive:true});
 }
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
-load();
+(()=>{
+  const I=window.FH_INTRO;
+  const fuentes=(document.fonts?document.fonts.ready:Promise.resolve()).then(I.paso,I.paso);
+  const foto=new Promise(r=>{const im=document.querySelector(".hero-bg img");if(!im||im.complete)return r();im.onload=im.onerror=r}).then(I.paso);
+  const turnos=load().then(I.paso,I.paso);
+  Promise.all([fuentes,foto,turnos]).then(I.cerrar,I.cerrar);
+})();
 setInterval(load,60000);
 </script>
 
@@ -1540,7 +1598,7 @@ setInterval(load,60000);
   addEventListener("beforeinstallprompt",e=>{
     e.preventDefault();ev=e;
     if(yaEsApp()||cerrado())return;
-    setTimeout(()=>{box.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("on")))},2500);
+    (window.FH_INTRO?window.FH_INTRO.fin:Promise.resolve()).then(()=>setTimeout(()=>{box.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("on")))},2000));
   });
   box.querySelector(".si").onclick=async()=>{if(!ev)return;ocultar();ev.prompt();try{await ev.userChoice}catch(e){}ev=null};
   box.querySelector(".x").onclick=()=>{try{localStorage.setItem("fh_instalar_no",Date.now())}catch(e){}ocultar()};
