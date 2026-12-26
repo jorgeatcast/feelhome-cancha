@@ -625,7 +625,7 @@ $("rs").onclick=async()=>{
       await load();
       $("amt").innerHTML=`${c.t}<span class="bs">Bs.</span>`;
       $("sum2").textContent=`Pago total de tu reserva. ${label}, de ${fh(c.a)} a ${fh(c.z)}.`;
-      const text=`Hola, reservé la cancha Feel Home.\nNombre: ${name}\nCelular: ${phone}\nFecha: ${label}\nHorario: ${fh(c.a)} a ${fh(c.z)}\nTotal pagado: ${c.t} Bs.\nTe adjunto el comprobante.`;
+      const text=`👋 ¡Hola! Acabo de reservar en *Feel Home Cancha* 🏐\n\n👤 *Nombre:* ${name}\n📱 *Celular:* ${phone}\n📅 *Fecha:* ${label}\n⏰ *Horario:* ${fh(c.a)} a ${fh(c.z)}\n💰 *Total pagado:* ${c.t} Bs.\n\n🧾 Te adjunto el comprobante de pago.`;
       $("wa").href="https://wa.me/"+WA+"?text="+encodeURIComponent(text);
       $("s1").hidden=true;$("s2").hidden=false;
       okmsg("¡Reserva registrada! Ahora paga y envía tu comprobante.");

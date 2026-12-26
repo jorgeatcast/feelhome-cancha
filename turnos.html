@@ -857,12 +857,16 @@ body .glow.g2{animation:fl2 16s ease-in-out infinite alternate!important}
 .lpie-t b{color:var(--tx)}
 .lpie-b{display:flex;gap:10px}
 .lpie-b .btn{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 10px;font-size:16px}
-.lfoto{animation:fotoPulso 2.4s ease-in-out infinite}
+.lfoto{flex:0 0 52px;height:52px;border-radius:16px;display:grid;place-items:center;border:1px solid #ffffff2e;background:#ffffff12;color:#d9e2f1;-webkit-tap-highlight-color:transparent;transition:transform .28s cubic-bezier(.22,1,.36,1),background .25s ease}
+.lfoto:active{transform:scale(.92);transition-duration:.08s}
+.lfoto .bi{margin:0}
+.lcomp{background:linear-gradient(135deg,#3ddc84,#1fb56a)!important;color:#05210f!important;box-shadow:inset 0 1px 0 #ffffff99,0 8px 24px #1fb56a55;animation:waPulso 2.4s ease-in-out infinite}
+@keyframes waPulso{0%,100%{box-shadow:inset 0 1px 0 #ffffff99,0 8px 24px #1fb56a44}50%{box-shadow:inset 0 1px 0 #ffffff99,0 10px 34px #3ddc8499,0 0 0 6px #3ddc8422}}
 @keyframes lpieIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .fotook{z-index:90}
 .fotook .modalbox{animation:fotoPop .5s cubic-bezier(.22,1.4,.36,1) both}
 @keyframes fotoPop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.pinfoto,.lfoto,.lpie,.fotook .modalbox{animation:none}}
+@media(prefers-reduced-motion:reduce){.pinfoto,.lcomp,.lpie,.fotook .modalbox{animation:none}}
 </style>
 </head>
 <body>
@@ -1240,8 +1244,8 @@ function abrirLlamado(t){
     <div class="lcont"><span class="lnum"></span><span class="vivo">En vivo</span></div>
     <div class="lgrid"></div>
     <div class="lpie">
-      <p class="lpie-t"><b>Al terminar, guarda la foto de la asistencia</b> y envíala al grupo de WhatsApp. Las marcas no se guardan en la página: cada vez que se abre, la lista empieza vacía.</p>
-      <div class="lpie-b"><button class="btn lfoto" type="button">${ICO_BAJAR}Guardar foto</button><button class="btn ghost lcomp" type="button" hidden>${ICO_COMP}Compartir</button></div>
+      <p class="lpie-t"><b>Al terminar, envía la foto de la asistencia al grupo de WhatsApp.</b> Las marcas no se guardan en la página: cada vez que se abre, la lista empieza vacía.</p>
+      <div class="lpie-b"><button class="lfoto" type="button" aria-label="Descargar foto" title="Descargar foto">${ICO_BAJAR}</button><button class="btn lcomp" type="button">${ICO_WA}Enviar al grupo de WhatsApp</button></div>
     </div>
   </div>`;
   document.body.appendChild(w);
@@ -1269,8 +1273,19 @@ function abrirLlamado(t){
   }
   const datosFoto=()=>({t,eq,lista:ordenAnot(lista).map(a=>({n:`${a.posicion}. ${a.nombre||""}`,ok:prendido(a)}))});
   const bFoto=w.querySelector(".lfoto"),bComp=w.querySelector(".lcomp");
-  bFoto.onclick=async()=>{bFoto.disabled=true;try{const bl=await fotoAsistencia(datosFoto());descargar(bl,nombreFoto("asistencia",t));guardada=true;okFoto("Foto guardada","Búscala en tu galería o en Descargas y envíala al grupo de WhatsApp.")}catch(e){msg("No se pudo crear la foto. Intenta de nuevo.")}bFoto.disabled=false};
-  if(puedeCompartir()){bComp.hidden=false;bComp.onclick=async()=>{bComp.disabled=true;try{const bl=await fotoAsistencia(datosFoto());await compartir(bl,nombreFoto("asistencia",t),"Asistencia y pagos · "+diaCorto(t.inicio)+" "+rango(t));guardada=true}catch(e){if(e&&e.name!=="AbortError")msg("No se pudo compartir. Usa Guardar foto.")}bComp.disabled=false}}
+  bFoto.onclick=async()=>{bFoto.disabled=true;try{const bl=await fotoAsistencia(datosFoto());descargar(bl,nombreFoto("asistencia",t));guardada=true;okFoto("Foto guardada","Búscala en tu galería o en Descargas.")}catch(e){msg("No se pudo crear la foto. Intenta de nuevo.")}bFoto.disabled=false};
+  bComp.onclick=async()=>{bComp.disabled=true;
+    try{
+      const d=datosFoto(),bl=await fotoAsistencia(d),nom=nombreFoto("asistencia",t);
+      if(puedeCompartir()){
+        try{await compartir(bl,nom,textoAsistencia(d));guardada=true}catch(e){if(!e||e.name!=="AbortError")throw e}
+      }else{
+        descargar(bl,nom);guardada=true;
+        okFoto("Foto guardada","Ahora se abre el grupo de WhatsApp: toca el clip 📎, elige la foto de tu galería y envíala.");
+        setTimeout(()=>window.open(GRUPO_WA,"_blank"),1400);
+      }
+    }catch(e){msg("No se pudo enviar. Usa el botón de descargar.")}
+    bComp.disabled=false};
   async function refrescar(){
     if(!w.isConnected)return;
     if(!document.hidden){
@@ -1599,6 +1614,12 @@ async function enviar(t,eq,jugadores){
 const ICO_BAJAR='<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>';
 const ICO_COMP='<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M6 12v7h12v-7"/></svg>';
 const ICO_OK='<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICO_WA='<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.4 18.6z"/><path d="M9.2 9.3c.2 1.9 2.1 4 4.4 4.7l.9-1.1 1.6.8c-.2 1.1-1.1 1.7-2.1 1.6-3.1-.4-5.7-3-6-6 0-1 .6-1.9 1.6-2.1l.8 1.6z" stroke-width="1.6"/></svg>';
+const GRUPO_WA="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI";
+function textoAsistencia({t,lista}){
+  const ok=lista.filter(a=>a.ok),no=lista.filter(a=>!a.ok);
+  return `🏐 *Feel Home Cancha · Asistencia*\n📅 ${diaLargo(t.inicio).replace(/^./,m=>m.toUpperCase())}\n⏰ ${rango(t)}\n\n✅ *Pagaron:* ${ok.length} de ${lista.length}`+(no.length?`\n❌ *No pagaron o no vinieron:*\n${no.map(a=>"• "+a.n.replace(/^\d+\.\s*/,"")).join("\n")}`:"\n🙌 ¡Pagaron todos!");
+}
 const nombreFoto=(base,t)=>`feelhome-${base}-${keyDia(t.inicio)}-${p2h(lpDate(t.inicio).getUTCHours())}h.png`;
 function descargar(blob,nombre){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const puedeCompartir=()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([new Blob(["x"],{type:"image/png"})],"x.png",{type:"image/png"})]}))}catch(e){return false}};
@@ -1648,17 +1669,18 @@ async function fotoPin({t,eq,jugadores,pin}){
 async function fotoAsistencia({t,eq,lista}){
   const filas=Math.max(1,lista.length),alto=690+filas*92;
   const {c,x,W,bar}=await lienzo(alto);x.textAlign="center";
-  const pag=lista.filter(a=>a.ok).length,cu=Number(cuotaDe(t))||0;
+  const pag=lista.filter(a=>a.ok).length,nop=lista.length-pag,cu=Number(cuotaDe(t))||0;
   x.fillStyle="#f4f7fb";x.font="900 84px 'Big Shoulders Display',Impact,sans-serif";x.fillText("ASISTENCIA Y PAGOS",W/2,250);
   x.fillStyle="#aebcd3";x.font="500 34px 'DM Sans',sans-serif";x.fillText(diaLargo(t.inicio).replace(/^./,m=>m.toUpperCase())+" · "+rango(t),W/2,304);
   // resumen
   const sy=346,sw=(W-240)/2;
-  [[`${pag}/${lista.length}`,eq?"Equipos que pagaron":"Pagaron"],[money(pag*cu)+" Bs.","Total cobrado"]].forEach(([v,l],i)=>{const X=110+i*(sw+20);vidrio(x,X,sy,sw,150,30);x.fillStyle=i?"#ffb020":"#f4f7fb";x.font="900 70px 'Big Shoulders Display',Impact,sans-serif";x.fillText(v,X+sw/2,sy+82);x.fillStyle="#aebcd3";x.font="500 26px 'DM Sans',sans-serif";x.fillText(l,X+sw/2,sy+124)});
+  [[`${pag}/${lista.length}`,eq?"Equipos que pagaron":"Pagaron","#3ddc84"],[String(nop),"No pagaron o no vinieron",nop?"#ff6b6b":"#aebcd3"]].forEach(([v,l,col],i)=>{const X=110+i*(sw+20);vidrio(x,X,sy,sw,150,30);if(i&&nop){rrect(x,X,sy,sw,150,30);x.fillStyle="#ff6b6b1f";x.fill();x.strokeStyle="#ff6b6b88";x.lineWidth=3;x.stroke()}x.fillStyle=col;x.font="900 70px 'Big Shoulders Display',Impact,sans-serif";x.fillText(v,X+sw/2,sy+82);x.fillStyle="#d9e2f1";x.font="500 26px 'DM Sans',sans-serif";x.fillText(l,X+sw/2,sy+124)});
   let y=sy+200;
   lista.forEach((a,i)=>{const X=110,w=W-220,Y=y+i*92;
-    if(a.ok){rrect(x,X,Y,w,76,22);x.fillStyle=bar;x.fill()}else vidrio(x,X,Y,w,76,22);
-    x.textAlign="left";x.fillStyle=a.ok?"#0d1626":"#f4f7fb";x.font="700 32px 'DM Sans',sans-serif";x.fillText(cortar(x,a.n,w-300),X+28,Y+49);
-    x.textAlign="right";x.font="700 28px 'DM Sans',sans-serif";x.fillStyle=a.ok?"#0d1626":"#ff8a8a";x.fillText(a.ok?"✓ Llegó y pagó":"Sin marcar",X+w-28,Y+48)});
+    rrect(x,X,Y,w,76,22);
+    if(a.ok){x.fillStyle=bar;x.fill()}else{x.fillStyle="#ff6b6b26";x.fill();x.strokeStyle="#ff6b6bcc";x.lineWidth=3;x.stroke()}
+    x.textAlign="left";x.fillStyle=a.ok?"#0d1626":"#ffd6d6";x.font="700 32px 'DM Sans',sans-serif";x.fillText(cortar(x,a.n,w-340),X+28,Y+49);
+    x.textAlign="right";x.font="700 28px 'DM Sans',sans-serif";x.fillStyle=a.ok?"#0d1626":"#ff8a8a";x.fillText(a.ok?"✓ Llegó y pagó":"✕ No pagó / no vino",X+w-28,Y+48)});
   if(!lista.length){x.textAlign="center";x.fillStyle="#aebcd3";x.font="500 30px 'DM Sans',sans-serif";x.fillText("Todavía no hay anotados",W/2,y+50)}
   const h=new Date(Date.now()-4*3600000);
   x.textAlign="center";x.fillStyle="#ffffff70";x.font="500 24px 'DM Sans',sans-serif";

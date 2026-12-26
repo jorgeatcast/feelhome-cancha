@@ -520,6 +520,9 @@ async function load(){
 }
 let ADM_DIA=null;
 const diaLargoTxt=f=>{const [y,m,d]=f.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("es-BO",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"})};
+/* encargado = el último que se anotó (orden de llegada) */
+const encA=anot=>anot.length?[...anot].sort((x,y)=>(x.id!=null&&y.id!=null)?(Number(x.id)-Number(y.id)):(x.posicion-y.posicion)).pop():null;
+const encNombre=(a,eq)=>a?(eq?(a.equipo||a.jugador_nombre||a.anotador_nombre||""):(a.jugador_nombre||a.nombre||a.anotador_nombre||"")):"";
 function pintarDia(list,items,ANOTM){
     let cur="";
     for(const t of items){
@@ -530,7 +533,7 @@ function pintarDia(list,items,ANOTM){
       const div=document.createElement("div");div.className="card compact";
       div.innerHTML=`
         <div class="crow"><b>${rangoTxt(t)}</b><span class="tag">${eq?"Equipos":"Individual"}</span></div>
-        <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(anot[n-1].anotador_nombre||"")}`:""}${anot.some(a=>a.asistio===false)?` · No llegaron: ${anot.filter(a=>a.asistio===false).length}`:""}</div>
+        <div class="sub">${n}/${cap} · ${esc(est)}${n?` · Encargado: ${esc(encNombre(encA(anot),eq))}`:""}${anot.some(a=>a.asistio===false)?` · No llegaron: ${anot.filter(a=>a.asistio===false).length}`:""}</div>
         <button class="verbtn" type="button">Ver detalles</button>`;
       div.querySelector(".verbtn").onclick=()=>abrirDetalle(t,anot,eq,cap);
       list.append(div);
@@ -547,7 +550,7 @@ function abrirDetalle(t,anot,eq,cap){
     <h3 class="mt" style="padding-right:84px">${esc(fmt(t.inicio))}</h3>
     <p class="mtxt">${t.horas} h · ${eq?`${t.max_equipos} equipos`:`${cap} jugadores`} · cuota por ${eq?"equipo":"jugador"} ${money(cuota)} Bs. · ${t.apuesta?`apuesta ${money(t.monto_apuesta||0)} Bs. por ${eq?"equipo":"jugador"}`:"sin apuesta"}${t.live?" · con live en TikTok":""}</p>
     <p class="mtxt">${anot.length}/${cap} anotados · ${t.estado==="cancelado_admin"?"Cancelado por el admin":esc(t.estado)}${t.bloqueado?" · cancha bloqueada":""}</p>
-    ${anot.length?`<div class="enc"><small>Encargado</small><b>${esc(anot[anot.length-1].anotador_nombre||"")}</b><span>${esc(anot[anot.length-1].anotador_celular||"")} · cobra y llama lista</span></div>`:""}
+    ${anot.length?`<div class="enc"><small>Encargado</small><b>${esc(encNombre(encA(anot),eq))}</b><span>${esc(encA(anot).anotador_celular||"")} · cobra y llama lista</span></div>`:""}
     ${t.reglas?`<div class="reglas">${esc(t.reglas)}</div>`:""}
     ${t.motivo?`<div class="reglas"><b>Motivo:</b> ${esc(t.motivo)}</div>`:""}
     <details class="fold"><summary>Anotados<span class="cnt">${anot.length}/${cap}</span></summary><div class="fbody"><div class="mlist">${filas}</div></div></details>
