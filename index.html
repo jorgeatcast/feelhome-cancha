@@ -430,13 +430,7 @@ window.addEventListener("load",function(){
 .bajar:active i{transform:scale(.9)}
 @keyframes bajar{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
 /* horas tomadas por un evento VIP */
-/* calendario de eventos: dorado */
-.evhr.vip{opacity:1!important;position:relative;overflow:hidden;color:#fff4d6!important;border:1px solid #e8c56f!important;border-style:solid!important;background:linear-gradient(145deg,#2b2111,#120e07)!important;box-shadow:inset 0 1px 0 #ffe7a855,0 6px 18px #c9a24c33!important;cursor:not-allowed}
-.evhr.vip span{text-decoration:none!important;color:#fff4d6!important}
-.evhr.vip small{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-weight:800!important;font-size:11px!important;letter-spacing:.6px;color:#1a1307!important;background:linear-gradient(135deg,#fff3c4,#c9a24c)}
-.evhr.vip small::before{content:"";width:10px;height:8px;background:#1a1307;clip-path:polygon(0 30%,25% 60%,50% 0,75% 60%,100% 30%,90% 100%,10% 100%)}
-.evhr.vip::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffe9a844 50%,transparent 70%) -160% 0/250% 100% no-repeat;animation:evbrillo 3.8s ease-in-out infinite;pointer-events:none}
-@media(prefers-reduced-motion:reduce){.evhr.vip::after{animation:none}}
+.evhr.tk span{text-decoration:line-through;text-decoration-color:#e8c56f99}
 /* confirmar evento: negro y dorado */
 html:has(.evo) .cfov{background:#050402c4}
 html:has(.evo) .cfbox{background:linear-gradient(150deg,#2b2111f7,#0e0b06fa)!important;border:1px solid #f7dc8f66;box-shadow:inset 0 1px 0 #ffe7a855,0 30px 80px #000c}
@@ -974,9 +968,9 @@ var IG_STATS={seguidores:146,seguidos:2,publicaciones:46};
     const bk=booked[dia]||{},now=new Date(),hoy=key(now)===dia;
     sel=sel.filter(h=>bk[h]===undefined&&!(hoy&&h<=now.getHours()));
     box.innerHTML="";
-    HORAS.forEach(h=>{const tk=bk[h]!==undefined,vip=tk&&/^Evento\b/i.test(bk[h]),pas=hoy&&h<=now.getHours(),b=document.createElement("button");
-      b.type="button";b.className="evhr"+(sel.includes(h)?" on":"")+(tk?" tk":"")+(vip?" vip":"");b.disabled=tk||pas;
-      b.innerHTML=`<span>${rng(h)}</span><small>${vip?"Evento VIP":tk?"Reservado":pas?"Ya pasó":"Libre"}</small>`;
+    HORAS.forEach(h=>{const tk=bk[h]!==undefined,pas=hoy&&h<=now.getHours(),b=document.createElement("button");
+      b.type="button";b.className="evhr"+(sel.includes(h)?" on":"")+(tk?" tk":"");b.disabled=tk||pas;
+      b.innerHTML=`<span>${rng(h)}</span><small>${tk?"Reservado":pas?"":"Libre"}</small>`;
       b.onclick=()=>elegir(h);box.append(b)});
     barra();
   }
