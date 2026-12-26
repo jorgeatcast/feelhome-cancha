@@ -1,0 +1,19 @@
+{
+  "id": "./turnos.html",
+  "name": "Turnos · Feel Home Cancha",
+  "short_name": "FH Turnos",
+  "description": "Anótate en las listas de vóley de Feel Home Cancha.",
+  "lang": "es",
+  "start_url": "./turnos.html?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1626",
+  "theme_color": "#0d1626",
+  "categories": ["sports"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

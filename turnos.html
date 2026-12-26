@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1626">
+<link rel="manifest" href="turnos.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FH Turnos">
 <title>Turnos · Feel Home Cancha</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1013,8 +1020,30 @@ function abrirDetalle(id){
 const DIAS_C=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MESES_C=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 let diaSel=null;
 const keyDia=x=>lpDate(x).toISOString().slice(0,10);
-/* Un día se sigue mostrando, con todos sus turnos, hasta la 1:00 de la madrugada del día siguiente (hora de Bolivia). */
-const finDia=k=>Date.parse(k+"T00:00:00Z")+(24+1+4)*3600000;
+/* Las listas de un día se muestran hasta las 23:00 de ese día (hora de Bolivia).
+   Desde las 23:00 ya no se ven ni se puede anotar nadie; a las 00:00 aparecen las del nuevo día,
+   que se publican solas a las 22:00 del día anterior. */
+const finDia=k=>Date.parse(k+"T00:00:00Z")+(23+4)*3600000;
+const diaCerrado=t=>Date.now()>=finDia(keyDia(t.inicio));
+/* ventana de las 23:00: las listas de hoy ya se jugaron, mira las de mañana */
+function avisoCierre(){
+  const lp=new Date(Date.now()-4*3600000),hoy=lp.toISOString().slice(0,10);
+  if(lp.getUTCHours()<23)return;
+  try{if(sessionStorage.getItem("fh_cierre")===hoy)return;sessionStorage.setItem("fh_cierre",hoy)}catch(e){}
+  const man=new Date(lp.getTime()+86400000).toISOString().slice(0,10);
+  const hayMan=turnos.some(t=>keyDia(t.inicio)===man&&!ESTADO[t.estado]);
+  const ov=document.createElement("div");ov.className="overlay";
+  ov.innerHTML=`<div class="modalbox" role="dialog" aria-modal="true">
+    ${LOGO_TAG}
+    <h3 class="mt">Ya se jugaron las listas de hoy</h3>
+    <p class="mtxt">${hayMan?"Las listas de hoy ya cerraron. Ya están abiertas las de mañana: elige la tuya y anótate.":"Las listas de hoy ya cerraron. Las de mañana se publican a las 22:00; únete al grupo para enterarte."}</p>
+    <div class="mbtns1">${hayMan?'<button class="mb mok" type="button" data-v="man">Ver listas de mañana</button>':'<a class="mb mok" href="https://chat.whatsapp.com/CNZENdm3k7AC91GvYyW4YI" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Unirme al grupo de WhatsApp</a>'}<button class="mb mcancel" type="button" data-v="x">Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{const b=e.target.closest("[data-v]");
+    if(b&&b.dataset.v==="man"){diaSel=man;drawDias();pintarLista(true);ov.remove();const l=$("dias");if(l&&!l.hidden)l.scrollIntoView({behavior:"smooth",block:"start"});return}
+    if(b||e.target===ov)ov.remove()});
+}
 function diasAbiertos(){
   const now=Date.now(),ks=[];
   for(const t of turnos){
@@ -1153,7 +1182,7 @@ async function loadTurnos(){
   const desde=new Date(Date.now()-30*3600000).toISOString();
   turnos=await get("turnos_publicos?select=*&inicio=gte."+encodeURIComponent(desde)+"&order=inicio.asc");
   const box=$("list");
-  if(!diasAbiertos().length){$("dias").hidden=true;$("grupo").innerHTML="";const vd=$("diarow").querySelector(".dia");if(vd)vd.remove();LAST_SIG=null;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();return}
+  if(!diasAbiertos().length){$("dias").hidden=true;$("grupo").innerHTML="";const vd=$("diarow").querySelector(".dia");if(vd)vd.remove();LAST_SIG=null;box.innerHTML=vacioHTML();document.querySelectorAll(".rv").forEach(el=>io.observe(el));upd();avisoCierre();return}
   try{const lv=new Set((await get("turnos_live?select=id")).map(x=>x.id));turnos.forEach(t=>{if(t.live===undefined)t.live=lv.has(t.id)})}catch(e){}
   for(const t of turnos){ANOT[t.id]=await get("anotados_publicos?select=*&turno_id=eq."+t.id+"&order=posicion.asc")}
   const sig=JSON.stringify([turnos,ANOT,diasAbiertos()]);
@@ -1161,6 +1190,7 @@ async function loadTurnos(){
   LAST_SIG=sig;
   drawDias();
   pintarLista();
+  avisoCierre();
   $("grupo").innerHTML=grupoHTML();
   box.onclick=e=>{
     const c=e.target.closest(".fila.cancel");
@@ -1324,6 +1354,7 @@ $("go").onclick=()=>{
   $("shT").textContent="Anótate";$("form").className="";$("shT").hidden=false;
   const t=turnos.find(x=>x.id===sel);
   if(!t)return;
+  if(diaCerrado(t)){document.querySelectorAll(".overlay").forEach(o=>o.remove());aviso(false,"Esta lista ya cerró","Desde las 23:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
   const eq=t.tipo==="equipos",cap=capDe(t);
   const ya=ordenAnot(ANOT[t.id]||[]);
   const mios=DRAFT&&DRAFT.id===t.id&&DRAFT.mios?DRAFT.mios:{};
@@ -1396,6 +1427,7 @@ function paso2(t,eq,jugadores){
 $("back").onclick=()=>{$("sheet").classList.remove("on");$("shT").hidden=false;upd()};
 
 async function enviar(t,eq,jugadores){
+  if(diaCerrado(t)){$("sheet").classList.remove("on");aviso(false,"Esta lista ya cerró","Desde las 23:00 ya no se puede anotar en las listas de hoy. Revisa las listas de mañana.");LAST_SIG=null;load();return}
   const cel=$("ph").value.replace(/[^\d+]/g,"");
   if(cel.length<7){msg("Escribe el número de celular de quien anota.");return}
   const seguro=await dialogo({titulo:"¿Confirmar anotación?",html:`<div class="cresu">
@@ -1463,5 +1495,42 @@ load();
 setInterval(load,60000);
 </script>
 
+<!-- App instalable -->
+<style>
+#instalar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:25;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;border-radius:20px;background:#17253dd9;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid #ffffff2e;box-shadow:inset 0 1px 0 #ffffff26,0 14px 34px #0008;transform:translateY(calc(-100% - 30px));opacity:0;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .4s ease;max-width:520px;margin:0 auto}
+#instalar.on{transform:none;opacity:1}
+#instalar img{width:42px;height:42px;border-radius:12px;flex:none}
+#instalar .tx{flex:1;min-width:0;line-height:1.25}
+#instalar b{display:block;font-size:15px}
+#instalar span{font-size:13px;color:var(--mut)}
+#instalar button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;border:0;font:700 14px 'DM Sans',sans-serif;cursor:pointer;transition:transform .28s cubic-bezier(.22,1,.36,1),background .25s ease}
+#instalar button:active{transform:scale(.94);transition-duration:.08s}
+#instalar .si{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#0d1626;border-radius:14px;padding:10px 14px;box-shadow:inset 0 1px 0 #ffffff88}
+#instalar .x{background:#ffffff14;color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1;flex:none}
+@media(prefers-reduced-motion:reduce){#instalar{transition:none}}
+</style>
+<div id="instalar" role="dialog" aria-label="Instalar app" hidden>
+  <img src="icon-192.png" alt="">
+  <div class="tx"><b>Instala la app de Turnos</b><span>Ábrela directo desde tu pantalla de inicio.</span></div>
+  <button class="si" type="button">Instalar</button>
+  <button class="x" type="button" aria-label="Cerrar">×</button>
+</div>
+<script>
+(()=>{
+  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  const box=document.getElementById("instalar");let ev=null;
+  const yaEsApp=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  const cerrado=()=>{try{return Date.now()-(+localStorage.getItem("fh_instalar_no")||0)<7*864e5}catch(e){return false}};
+  const ocultar=()=>{box.classList.remove("on");setTimeout(()=>box.hidden=true,600)};
+  addEventListener("beforeinstallprompt",e=>{
+    e.preventDefault();ev=e;
+    if(yaEsApp()||cerrado())return;
+    setTimeout(()=>{box.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add("on")))},2500);
+  });
+  box.querySelector(".si").onclick=async()=>{if(!ev)return;ocultar();ev.prompt();try{await ev.userChoice}catch(e){}ev=null};
+  box.querySelector(".x").onclick=()=>{try{localStorage.setItem("fh_instalar_no",Date.now())}catch(e){}ocultar()};
+  addEventListener("appinstalled",ocultar);
+})();
+</script>
 </body>
 </html>
